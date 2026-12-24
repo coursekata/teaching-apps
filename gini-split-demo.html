@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Finding the best split | CourseKata</title>
+<title>ranger's algorithm for finding the best split | CourseKata</title>
 <style>
 /* Scoped to the demo so this HTML can also be inserted into a Jupyter output. */
 .ck-gini-split, .ck-gini-split * { box-sizing: border-box; }
@@ -21,7 +21,7 @@
 .ck-gini-split button,.ck-gini-split input { font:inherit; }
 .ck-gini-split button { cursor:pointer; margin:0; color:var(--ink); }
 .ck-gini-split button:focus-visible,.ck-gini-split input:focus-visible { outline:3px solid #76b8e2; outline-offset:3px; }
-.ck-gini-split .controls { display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px 18px; margin:18px 0 16px; }
+.ck-gini-split .controls { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px 18px; margin:18px 0 16px; }
 .ck-gini-split .control-group { display:flex; flex-direction:column; align-items:flex-start; gap:5px; }
 .ck-gini-split .label { font-size:12px; color:var(--muted); font-weight:650; }
 .ck-gini-split .segmented { display:flex; border:1px solid #b6c5cb; padding:3px; border-radius:7px; gap:3px; background:#f4f7f8; }
@@ -36,10 +36,10 @@
 .ck-gini-split .cutoff-value { font-size:27px; line-height:1.08; font-weight:750; color:var(--blue); white-space:nowrap; }
 .ck-gini-split .step-btn,.ck-gini-split .reset-btn,.ck-gini-split .show-btn { border:1px solid #b6c5cb; background:#fff; border-radius:6px; padding:9px 10px; font-size:13px; line-height:1.15; font-weight:650; white-space:nowrap; }
 .ck-gini-split .step-btn:hover:not(:disabled),.ck-gini-split .reset-btn:hover:not(:disabled) { background:#edf3f6; }
-.ck-gini-split .actions { display:flex; align-items:center; gap:7px; padding-bottom:0; }
+.ck-gini-split .actions { display:flex; align-items:center; gap:7px; flex:none; }
 .ck-gini-split .show-btn { background:var(--blue); color:#fff; border-color:var(--blue); }
 .ck-gini-split .show-btn:hover:not(:disabled) { background:#13547c; }
-.ck-gini-split .controls button:disabled { opacity:.42; cursor:default; }
+.ck-gini-split button:disabled { opacity:.42; cursor:default; }
 
 .ck-gini-split input[type=range] { width:100%; accent-color:var(--blue); margin:4px 0; height:20px; cursor:ew-resize; }
 .ck-gini-split .range-ends { display:flex; justify-content:space-between; width:100%; font-size:11px; color:var(--muted); }
@@ -83,8 +83,8 @@
 .ck-gini-split .legend-trace { width:17px; height:0; border-top:2px solid #7298b1; }
 .ck-gini-split .legend-best { background:var(--red); }
 .ck-gini-split .legend-line { width:17px; height:0; border-top:2px dashed #7e8d95; }
-.ck-gini-split .search-result { display:flex; align-items:center; justify-content:center; min-height:40px; border-top:1px solid var(--line); margin-top:12px; padding:9px 0 0; text-align:center; }
-.ck-gini-split .best-text { font-weight:700; color:var(--red); font-size:14px; }
+.ck-gini-split .search-result { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 12px; min-height:40px; border-top:1px solid var(--line); margin-top:12px; padding:9px 0 0; text-align:center; }
+.ck-gini-split .best-text { font-weight:700; color:var(--red); font-size:14px; flex:1 1 auto; }
 .ck-gini-split .best-list { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin-top:12px; font-size:12px; color:#465b66; text-align:center; }
 .ck-gini-split .best-list:empty { display:none; }
 .ck-gini-split .best-list b { color:var(--ink); }
@@ -116,7 +116,7 @@
 </head>
 <body>
 <div class="ck-gini-split" data-ck-gini-split>
-  <h1>Finding the best split</h1>
+  <h1>ranger's algorithm for finding the best split</h1>
   <p class="subtitle">Move through the possible cutoffs to see how each split changes the grade distributions and overall impurity.</p>
   <div class="controls">
     <div class="control-group">
@@ -135,10 +135,6 @@
       <button type="button" class="step-btn" data-ref="prev">‹ Previous Split</button>
       <div class="current-cutoff"><span class="label">Current cutoff</span><output class="cutoff-value" data-ref="cutoff"></output></div>
       <button type="button" class="step-btn" data-ref="next">Next Split ›</button>
-    </div>
-    <div class="actions" role="group" aria-label="Search actions">
-      <button type="button" class="reset-btn" data-ref="reset">Reset</button>
-      <button type="button" class="show-btn" data-ref="search">Show All</button>
     </div>
   </div>
   <div class="panel-grid">
@@ -168,6 +164,10 @@
         <span class="legend-item" data-ref="best-legend" hidden><span class="legend-dot legend-best"></span>Best split</span>
       </div>
       <div class="search-result">
+        <div class="actions" role="group" aria-label="Search actions">
+          <button type="button" class="reset-btn" data-ref="reset">Reset</button>
+          <button type="button" class="show-btn" data-ref="search">Show All</button>
+        </div>
         <span class="best-text" data-ref="best-text" aria-live="polite"></span>
       </div>
     </section>
