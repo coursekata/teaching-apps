@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finding the best split | CourseKata</title>
+<style>
+/* Scoped to the demo so this HTML can also be inserted into a Jupyter output. */
+.ck-gini-split, .ck-gini-split * { box-sizing: border-box; }
+.ck-gini-split {
+  --ink:#27373f; --muted:#53636b; --line:#d5dfe2; --blue:#17689a;
+  --red:#b44747; --fail:#F5A7B0; --pass:#9BDCE1; --a:#C2AFE7;
+  font: 15px/1.42 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums; color:var(--ink); background:#fff;
+  container-type:inline-size; max-width:1100px; margin:0 auto; padding:16px 15px 12px;
+  text-align:left;
+}
+.ck-gini-split h1,.ck-gini-split h2,.ck-gini-split p { margin:0; color:inherit; }
+.ck-gini-split h1 { font-size:24px; letter-spacing:-.035em; line-height:1.2; font-weight:720; }
+.ck-gini-split .subtitle { color:var(--muted); font-size:14px; margin-top:5px; }
+.ck-gini-split button,.ck-gini-split input { font:inherit; }
+.ck-gini-split button { cursor:pointer; margin:0; color:var(--ink); }
+.ck-gini-split button:focus-visible,.ck-gini-split input:focus-visible { outline:3px solid #76b8e2; outline-offset:3px; }
+.ck-gini-split .controls { display:flex; align-items:flex-end; flex-wrap:wrap; gap:16px 24px; margin:20px 0 16px; }
+.ck-gini-split .control-group { display:flex; flex-direction:column; align-items:flex-start; gap:5px; }
+.ck-gini-split .label { font-size:12px; color:var(--muted); font-weight:650; }
+.ck-gini-split .segmented { display:flex; border:1px solid #b6c5cb; padding:3px; border-radius:7px; gap:3px; background:#f4f7f8; }
+.ck-gini-split .segmented button { border:0; background:transparent; padding:7px 14px; border-radius:5px; font-weight:600; white-space:nowrap; }
+.ck-gini-split .segmented button[aria-pressed="true"] { background:#fff; color:#145f90; box-shadow:0 1px 4px #18384520; }
+.ck-gini-split .segmented button:hover { background:#e4edf1; }
+.ck-gini-split .segmented button[aria-pressed="true"]:hover { background:#fff; }
+.ck-gini-split .range-group { flex:1 1 220px; min-width:0; }
+.ck-gini-split .range-head { display:flex; align-items:baseline; justify-content:space-between; width:100%; gap:8px; }
+.ck-gini-split .cutoff-value { font-size:19px; font-weight:750; color:var(--blue); white-space:nowrap; }
+.ck-gini-split input[type=range] { width:100%; accent-color:var(--blue); margin:4px 0; height:20px; cursor:ew-resize; }
+.ck-gini-split .range-ends { display:flex; justify-content:space-between; width:100%; font-size:11px; color:var(--muted); }
+.ck-gini-split .panel-grid { display:grid; grid-template-columns:minmax(0,1.04fr) minmax(0,1fr); gap:15px; align-items:stretch; }
+.ck-gini-split .panel { border:1px solid var(--line); border-radius:10px; padding:14px; min-width:0; }
+.ck-gini-split .panel-title { display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
+.ck-gini-split h2 { font-size:16px; line-height:1.2; font-weight:680; }
+.ck-gini-split .node { border:1px solid #c3d0d5; border-radius:7px; padding:10px; min-width:0; background:#fff; }
+.ck-gini-split .root-node { max-width:340px; margin:0 auto; border-color:#aab9bf; background:#f8fafb; }
+.ck-gini-split .node-head { display:flex; justify-content:space-between; align-items:flex-start; gap:5px; flex-wrap:wrap; margin-bottom:7px; }
+.ck-gini-split .node-title { font-weight:700; line-height:1.25; font-size:13px; }
+.ck-gini-split .node-n { font-size:12px; color:var(--muted); margin-top:1px; }
+.ck-gini-split .node-gini { font-size:12px; font-weight:650; color:#43535b; white-space:nowrap; }
+.ck-gini-split .node-gini b { font-size:17px; color:var(--ink); }
+.ck-gini-split .bar { display:flex; height:26px; border:1px solid #72818a; border-radius:4px; overflow:hidden; background:#fff; }
+.ck-gini-split .segment { height:100%; min-width:0; }
+.ck-gini-split .segment:not(:first-child) { border-left:1px solid #72818a66; }
+.ck-gini-split .cat-counts { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 7px; margin-top:5px; }
+.ck-gini-split .cat-count { display:inline-flex; gap:3px; align-items:center; color:#485761; font-size:10px; white-space:nowrap; }
+.ck-gini-split .cat-count b { font-weight:700; color:var(--ink); }
+.ck-gini-split .swatch { width:8px; height:8px; display:inline-block; border:1px solid #74828c66; border-radius:1px; flex:none; }
+.ck-gini-split .branches { height:30px; position:relative; margin:0 0 0; }
+.ck-gini-split .branches:before { content:""; position:absolute; left:50%; top:0; height:15px; border-left:1.5px solid #82959e; }
+.ck-gini-split .branches:after { content:""; position:absolute; left:25%; right:25%; top:14px; height:16px; border-top:1.5px solid #82959e; border-left:1.5px solid #82959e; border-right:1.5px solid #82959e; border-radius:3px 3px 0 0; }
+.ck-gini-split .child-nodes { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.ck-gini-split .weighted { border-top:1px solid var(--line); margin-top:12px; padding-top:12px; text-align:center; }
+.ck-gini-split .weighted-top { display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; }
+.ck-gini-split .weighted-label { font-weight:650; font-size:14px; }
+.ck-gini-split .weighted-value { color:var(--blue); font-weight:780; font-size:27px; letter-spacing:-.045em; line-height:1.1; }
+.ck-gini-split .weighted-formula { display:flex; align-items:center; justify-content:center; gap:8px; font-size:12px; margin-top:6px; color:var(--muted); }
+.ck-gini-split .fraction { display:inline-flex; flex-direction:column; white-space:nowrap; text-align:center; }
+.ck-gini-split .fraction .numerator { border-bottom:1px solid #88979f; padding:0 4px 2px; }
+.ck-gini-split .fraction .denominator { padding-top:2px; }
+.ck-gini-split .plot-panel { display:flex; flex-direction:column; }
+.ck-gini-split .plot-panel .panel-title { margin-bottom:5px; }
+.ck-gini-split .candidate-count { color:var(--muted); font-size:11px; }
+.ck-gini-split .plot { width:100%; height:255px; display:block; }
+.ck-gini-split .plot-legend { display:flex; justify-content:center; gap:8px 16px; align-items:center; flex-wrap:wrap; color:var(--muted); font-size:11px; margin-top:2px; }
+.ck-gini-split .legend-item { display:flex; align-items:center; gap:5px; }
+.ck-gini-split .legend-dot { width:9px; height:9px; border-radius:50%; background:var(--blue); display:inline-block; }
+.ck-gini-split .legend-best { background:var(--red); }
+.ck-gini-split .legend-line { width:17px; height:0; border-top:2px dashed #7e8d95; }
+.ck-gini-split .search-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:space-between; border-top:1px solid var(--line); padding-top:12px; margin-top:12px; }
+.ck-gini-split .search-btn { color:#fff; background:var(--blue); border:1px solid var(--blue); border-radius:6px; padding:8px 12px; font-size:13px; font-weight:650; }
+.ck-gini-split .search-btn:hover { background:#13547c; }
+.ck-gini-split .search-btn[aria-pressed=true] { background:#f2f7fa; border-color:#a2bdcd; color:#145f90; }
+.ck-gini-split .best-text { font-weight:650; color:var(--red); font-size:12px; }
+.ck-gini-split .best-list { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin-top:12px; font-size:12px; color:#465b66; text-align:center; }
+.ck-gini-split .best-list:empty { display:none; }
+.ck-gini-split .best-list b { color:var(--ink); }
+.ck-gini-split .bottom-note { font-size:11px; color:var(--muted); margin:10px 2px 0; text-align:center; }
+.ck-gini-split .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+.ck-gini-split [hidden] { display:none !important; }
+@container (max-width:850px) {
+  .ck-gini-split .panel-grid { grid-template-columns:minmax(0,1fr); }
+  .ck-gini-split .child-nodes { max-width:640px; margin:auto; }
+  .ck-gini-split .branches { max-width:640px; margin:auto; }
+  .ck-gini-split .node-title { font-size:14px; }
+  .ck-gini-split .cat-count { font-size:11px; }
+}
+@container (max-width:390px) {
+  .ck-gini-split h1 { font-size:21px; }
+  .ck-gini-split .panel { padding:10px; }
+  .ck-gini-split .node { padding:8px; }
+  .ck-gini-split .node-title { font-size:12px; }
+  .ck-gini-split .cat-counts { gap:2px 5px; }
+  .ck-gini-split .cat-count { font-size:10px; }
+  .ck-gini-split .plot { height:235px; }
+  .ck-gini-split .controls { gap:12px; margin:15px 0; }
+}
+</style>
+</head>
+<body>
+<div class="ck-gini-split" data-ck-gini-split>
+  <h1>Finding the best split</h1>
+  <p class="subtitle">Move the cutoff to see how the split changes the distribution of grade outcomes and the overall impurity.</p>
+  <div class="controls">
+    <div class="control-group">
+      <span class="label">Predictor</span>
+      <div class="segmented" role="group" aria-label="Predictor">
+        <button data-predictor="0" type="button" aria-pressed="true">Study hours</button>
+        <button data-predictor="1" type="button" aria-pressed="false">Prior GPA</button>
+      </div>
+    </div>
+    <div class="control-group range-group">
+      <div class="range-head"><span class="label">Split cutoff</span><output class="cutoff-value" data-ref="cutoff"></output></div>
+      <input data-ref="slider" aria-label="Split cutoff" type="range" min="0" max="141" step="1" value="0">
+      <div class="range-ends"><span data-ref="range-min"></span><span data-ref="range-max"></span></div>
+    </div>
+  </div>
+  <div class="panel-grid">
+    <section class="panel">
+      <div class="panel-title"><h2>How mixed are the groups?</h2></div>
+      <div class="node root-node" data-ref="root-node"></div>
+      <div class="branches" aria-hidden="true"></div>
+      <div class="child-nodes">
+        <div class="node" data-ref="left-node"></div>
+        <div class="node" data-ref="right-node"></div>
+      </div>
+      <div class="weighted">
+        <div class="weighted-top"><span class="weighted-label">Weighted Gini</span><span class="weighted-value" data-ref="weighted"></span></div>
+        <div class="weighted-formula" aria-label="Weighted average of the two group impurity scores">
+          <div class="fraction"><div class="numerator" data-ref="numerator"></div><div class="denominator" data-ref="denominator"></div></div>
+          <span>≈</span><b data-ref="formula-result"></b>
+        </div>
+      </div>
+    </section>
+    <section class="panel plot-panel">
+      <div class="panel-title"><h2>Weighted Gini by cutoff</h2><span class="candidate-count" data-ref="candidate-count"></span></div>
+      <canvas class="plot" data-ref="plot" role="img" aria-label="Plot of weighted Gini impurity versus split cutoff"></canvas>
+      <div class="plot-legend">
+        <span class="legend-item"><span class="legend-line"></span>Empty model</span>
+        <span class="legend-item"><span class="legend-dot"></span>Tested cutoff</span>
+        <span class="legend-item" data-ref="best-legend" hidden><span class="legend-dot legend-best"></span>Best split</span>
+      </div>
+      <div class="search-actions">
+        <button type="button" class="search-btn" data-ref="search" aria-pressed="false">Evaluate all possible splits</button>
+        <span class="best-text" data-ref="best-text" aria-live="polite"></span>
+      </div>
+    </section>
+  </div>
+  <div class="best-list" data-ref="best-list" aria-label="Best splits by predictor"></div>
+  <p class="bottom-note">Each possible cutoff is the midpoint between two consecutive distinct observed values. Data: <code>college_success</code>, 400 students.</p>
+  <div class="sr-only" data-ref="status" aria-live="polite"></div>
+</div>
+<script>
+(() => {
+  "use strict";
+  // Embedded immutable snapshot of the canonical simulated college_success CSV:
+  // https://github.com/jimstigler/categorical-outcome-notebooks/blob/main/data/college_success.csv
+  // Blob: ff17333e9792650f97f49682a468c9edbd09a33e. Fields: study_hours, prior_gpa, grade_outcome (0 Fail, 1 Pass (not A), 2 A).
+  // No fetching or external dependencies; works in the standalone page and Jupyter.
+  const data = [[4.3,3.25,1],[7.2,2.52,1],[5.1,3.22,1],[9.2,3.02,2],[10.3,3.12,1],[6.8,2.47,0],[9.1,3.47,0],[6.7,2.96,1],[9.9,1.95,1],[7.1,2.87,0],[10.7,2.89,1],[4.5,3.02,0],[4.7,3.45,1],[6.3,2.21,0],[11,2.78,1],[6,3.34,0],[10.5,2.44,0],[13.4,3.14,2],[12.8,1.96,1],[14.8,2.67,2],[3.4,2.64,0],[5.9,2.88,0],[3.4,4,2],[7.6,3.53,0],[2.5,2.26,1],[9,1.84,1],[14.8,2.84,2],[13.2,3.27,0],[7.9,2.2,1],[9.7,3.46,2],[16.1,3,1],[10.5,3.4,2],[13,3.16,1],[4.8,3.12,0],[7.6,3.42,2],[13.3,2.29,1],[10.8,3.81,2],[8.4,2.31,1],[5.1,3.27,0],[12.1,3.01,1],[7.7,3.57,2],[5.9,2.47,0],[13.8,3.04,2],[5.5,2.62,1],[4.9,3.15,0],[4.9,2.35,0],[6.1,2.64,0],[3.3,3.1,0],[8.6,3.29,1],[4.9,2.22,0],[8.7,3.15,1],[6.9,3.5,0],[10.5,3.51,1],[6.2,2.68,0],[18.1,3.46,2],[8.6,3.31,0],[13.7,2.5,2],[6.5,2.72,0],[11.1,2.65,2],[4.6,1.84,0],[9.9,3.08,1],[3.9,3.04,0],[11.1,3.18,1],[12.4,2.3,1],[22,2.81,2],[9.6,2.49,1],[8.3,2.34,0],[11,3.13,2],[10.4,2.92,1],[6.8,3.12,1],[6.1,2.36,0],[8.8,2.58,1],[8.9,2.52,0],[11,2.56,2],[3.6,2.12,0],[11.3,3.24,1],[5.5,2.59,0],[9,3.41,2],[11.2,2.1,0],[5.6,2.65,0],[10.8,2.79,1],[7.5,2.66,1],[6.7,2.88,0],[10.7,2.5,1],[5,3.08,1],[6.6,2.6,0],[5.4,2.43,0],[5.1,3.06,0],[15.3,2.62,2],[10.1,3.48,2],[5.1,3.21,1],[5.5,3.24,0],[6.5,2.62,0],[16.6,2.88,1],[7,2.47,0],[14.9,2.32,1],[7.3,2.88,0],[14.1,2.86,2],[5,3.03,0],[7.3,3.41,0],[9.8,2.63,0],[4.3,3.36,1],[7.1,2.83,1],[7.2,4,0],[10.5,3.19,0],[6.6,3.3,0],[19.3,2.65,2],[7.2,2.83,1],[11,2.32,1],[7.8,2.55,1],[2.6,2.81,0],[6.5,3.1,0],[10.7,3.38,1],[6.9,2.45,1],[13.6,2.29,1],[15.7,3.77,2],[14.6,2.76,1],[6.7,2.86,0],[7.6,2.59,0],[6,2.93,0],[4.4,2.52,0],[18.5,2.93,2],[7.3,2.11,0],[4.9,2.54,0],[11.8,2.58,1],[5.6,3.51,0],[9.4,2.72,1],[14.3,2.78,0],[15.8,3.28,0],[15.5,2.27,1],[13.3,3.24,2],[10,3.29,2],[6.7,3.69,1],[8.9,2.97,1],[20.2,3.12,2],[8.2,2.87,1],[12.1,2.87,1],[8,3.27,0],[15.2,3.62,2],[6.4,3.33,1],[4.8,3.62,0],[8.2,2.43,0],[13.5,2.77,2],[10.1,2.45,1],[6.7,2.83,0],[16,2.94,1],[14.4,2.88,1],[15.8,3.65,0],[6,2.26,1],[9.2,2.69,0],[5.9,3.14,0],[12.2,3.79,2],[19.1,3.58,2],[2.9,1.81,1],[6.7,2.07,0],[7.7,2.99,1],[8.8,3.06,1],[11.8,3.05,1],[10.7,3.5,2],[12.5,3.11,1],[4.1,3.13,1],[10.2,2.97,1],[5,3.5,1],[5.7,2.64,1],[7.9,2.18,2],[7.2,2.87,1],[9.5,1.93,0],[14.6,2.51,1],[6.1,3.23,2],[5.5,3.34,1],[10.8,2.8,1],[15.2,2.99,1],[8.8,3.36,2],[7.1,2.31,0],[4.5,2.97,0],[3.3,3.19,1],[11.5,2.79,0],[5.9,2.83,0],[7.1,3.01,0],[4.4,2.54,0],[5.5,2.11,0],[3.8,3.75,2],[6.3,2.75,0],[8.8,2.88,1],[6.7,2.64,0],[15.1,2.67,1],[15.8,2.79,1],[10.5,2.86,0],[8.2,3.1,1],[14.8,3.48,1],[9,3.47,2],[2.7,1.72,1],[4.1,3.46,0],[5.7,2.92,0],[16.6,2.84,2],[6.2,2.57,0],[17,2.81,1],[7,3.84,0],[5.6,2.67,1],[7.6,2.74,1],[9.9,2.97,1],[10,2.34,1],[10.2,3.32,2],[5.8,3.59,0],[8.2,3.12,0],[8.7,2.95,1],[4.1,2.74,0],[4.8,3.88,0],[6.8,3.84,1],[10.1,2.25,1],[16,2.56,2],[4.5,2.43,0],[6.3,2.69,0],[8.3,2.65,0],[10.1,2.87,1],[8,3.23,0],[12.1,3.2,2],[11.7,2.81,1],[7.5,2.99,2],[11.1,3.27,0],[8.3,3.26,1],[6.1,2.98,1],[4.2,2.54,0],[19,2.77,2],[9.9,3.17,1],[10.4,3.38,1],[7.2,2.68,1],[6.9,2.84,0],[10.2,1.81,1],[11.5,2.64,2],[8.6,3.15,0],[9.8,3.79,2],[2.7,3.49,1],[7.7,2.73,1],[13.7,2.72,1],[14,3.26,2],[4.6,2.68,1],[7.6,2.47,0],[11.9,3.79,2],[5.8,2.87,0],[9.1,2.56,1],[14.2,3.32,0],[9.5,2.65,1],[1.8,2.7,0],[12.8,3.58,2],[8.8,2.78,0],[17.6,3.41,2],[9.4,3.94,1],[5.8,3.42,1],[12.5,3.33,2],[2.3,2.95,0],[14.8,3.35,2],[8.6,2.01,1],[3.9,3.41,1],[3.4,3.25,1],[6.2,2.25,0],[15.1,3.13,2],[9.4,3.04,1],[11.9,3.37,1],[17.6,3.6,2],[5.3,2.74,1],[7.2,3.28,1],[16.7,2.02,1],[2.4,3.25,0],[14.9,2.56,2],[12.5,2.27,0],[9,2.65,1],[9.8,2.68,1],[8,2.48,1],[23.1,3.18,2],[18.5,2.65,2],[3.2,2.63,0],[6.5,1.81,1],[11.1,3.43,1],[7.8,2.17,0],[11.3,3.62,2],[9.6,2.6,1],[10.2,3.36,1],[3.7,3.33,0],[7.5,2.94,1],[11.6,2.59,1],[7,2.78,1],[7.2,3.71,1],[9.7,3.64,1],[7.1,3.07,1],[6,3.41,2],[8.9,3.22,0],[9.2,3.13,1],[13.4,2.22,2],[11.3,2.78,1],[9.6,1.7,1],[23.3,2.62,2],[9.6,2.73,1],[5,2.82,1],[3.8,3.01,0],[6.6,3.03,1],[3.8,3.17,2],[5.1,2.62,0],[10.4,2.19,1],[10.3,3.49,0],[8.5,3.6,1],[5.5,2.8,0],[11.9,2.84,0],[5.4,2.93,0],[8.8,3.43,1],[6.5,3.31,1],[16,3.16,1],[12.9,3.64,2],[11.2,3.95,2],[4.6,2.67,1],[5.3,3.33,1],[7.9,2.95,1],[4.3,3.32,1],[20.9,3.19,2],[11.7,2.71,0],[14.2,2.54,1],[4.6,2.5,0],[7,2.1,0],[15.9,2.5,1],[3.9,2.26,0],[9,2.8,0],[5.5,2.71,1],[8.6,3.3,2],[7.2,2.3,1],[10.3,3.85,2],[8.4,3.01,1],[10.5,3.04,0],[4.5,2.64,0],[9.4,2.26,1],[6.7,3.23,0],[7.3,3.18,1],[15.7,3.02,1],[9.3,3.81,1],[8,2.99,1],[5.2,3.03,1],[15.5,2.9,0],[6.9,2.77,1],[10.5,3.07,1],[9.6,2.97,1],[9.6,2.68,1],[14.3,2.31,1],[9.2,2.22,1],[5.7,2.41,0],[4.2,2.78,0],[2.4,3.65,2],[9.1,2.76,1],[13.9,2.89,1],[10.4,2.46,1],[6.9,3.56,0],[17.6,2.63,1],[4.8,3.02,0],[5.3,2.18,0],[9.1,2.73,1],[10.7,2.5,1],[6.6,3.26,1],[14.7,2.9,2],[10.7,2.73,0],[12.7,3.42,2],[6,3.45,1],[5,3.17,0],[9.4,2,1],[7,2.3,0],[13.3,2.03,1],[8.8,3.34,2],[1.2,2.85,0],[8.7,2.78,2],[9,2.98,2],[8.8,3.35,2],[2.7,2.85,0],[7.9,2.79,0],[9.7,2.89,1],[7.1,3.68,2],[15.2,3.23,1],[10.8,2.95,1],[15.5,3.11,2],[15.2,3.4,2],[18.2,3.29,2],[7.4,2.59,0],[12,3.43,2],[4.7,2.22,0],[7.2,2.39,1],[11.3,3.09,2],[5.6,3.03,1],[13.8,2.45,1],[10.8,1.72,1],[2.4,2.36,1],[5.1,3.32,1],[9.1,3.36,1],[14,3.07,1],[2.6,3.08,0],[16.3,2.85,0],[4.7,2.21,0],[9.7,2.14,0],[8.1,2.78,0],[10.6,3.46,1],[7.5,2.29,1],[10.6,1.96,0],[10,3.1,2],[11.5,2.26,0],[4.3,2.88,0]];
+  const root = Array.from(document.querySelectorAll("[data-ck-gini-split]")).reverse().find(el => !el.dataset.initialized);
+  if (!root) return;
+  root.dataset.initialized = "true";
+  const ref = name => root.querySelector('[data-ref="' + name + '"]');
+  const nodes = [ref("root-node"), ref("left-node"), ref("right-node")];
+  const canvas = ref("plot"), ctx = canvas.getContext("2d");
+  const slider = ref("slider"), searchButton = ref("search");
+  const labels = ["Fail", "Pass (not A)", "A"];
+  const colors = ["#F5A7B0", "#9BDCE1", "#C2AFE7"];
+  const blue = "#17689a", red = "#b44747";
+  const predictors = [
+    { name: "Study hours", short:"Study hours", digits:2, initial:5, ticks:[0,5,10,15,20,25], xMin:0, xMax:25 },
+    { name: "Prior GPA", short:"Prior GPA", digits:3, initial:3, ticks:[1.5,2,2.5,3,3.5,4], xMin:1.5, xMax:4 }
+  ];
+  const sum = a => a.reduce((s,x) => s+x, 0);
+  const totals = [0,0,0];
+  for (const d of data) totals[d[2]]++;
+  const N = sum(totals);
+  const gini = c => {
+    const n = sum(c);
+    return n === 0 ? 0 : 1 - sum(c.map(k => (k/n)**2));
+  };
+  const empty = gini(totals);
+  const fmtG = x => x.toFixed(3).replace(/^0(?=\.)/, "");
+  const fmtCut = (x, i) => x.toFixed(predictors[i].digits).replace(/(\.\d*?[1-9])0+$/, "$1").replace(/\.0+$/, "");
+  // Sort observations once and update the class counts as the cutoff moves
+  // past each distinct predictor value. Every midpoint gives a distinct
+  // nonempty partition. This is the same weighted-Gini criterion as ranger.
+  function candidates(variable) {
+    const sorted = data.slice().sort((a,b) => a[variable] - b[variable]);
+    const left = [0,0,0], out = [];
+    let i = 0;
+    while (i < sorted.length) {
+      const value = sorted[i][variable];
+      do { left[sorted[i][2]]++; i++; }
+      while (i < sorted.length && sorted[i][variable] === value);
+      if (i < sorted.length) {
+        const lc = left.slice(), rc = totals.map((c,k) => c-lc[k]);
+        const nl = sum(lc), nr = sum(rc), gl = gini(lc), gr = gini(rc);
+        out.push({ cutoff:(value+sorted[i][variable])/2, lc, rc, nl, nr, gl, gr,
+                   weighted:(nl*gl + nr*gr)/N });
+      }
+    }
+    return out;
+  }
+  const states = predictors.map((p,i) => {
+    const splits = candidates(i);
+    const nearest = splits.reduce((b,s,k) => Math.abs(s.cutoff-p.initial) < Math.abs(splits[b].cutoff-p.initial)-1e-10 ? k : b, 0);
+    const best = splits.reduce((b,s,k) => s.weighted < splits[b].weighted-1e-12 ? k : b, 0);
+    return { splits, index:nearest, best, revealed:false, tested:new Set([nearest]) };
+  });
+  const minimum = Math.min(...states.map(s => s.splits[s.best].weighted));
+  const yMin = Math.floor((minimum-.003)/.02)*.02, yMax = Math.ceil((empty+.001)/.02)*.02;
+  let active = 0;
+  function drawNode(el, title, counts, impurity) {
+    const n = sum(counts);
+    el.replaceChildren();
+    const header = document.createElement("div"); header.className = "node-head";
+    const heading = document.createElement("div");
+    const t = document.createElement("div"); t.className="node-title"; t.textContent=title;
+    const ns = document.createElement("div"); ns.className="node-n"; ns.textContent="n = " + n;
+    heading.append(t,ns);
+    const gs = document.createElement("div"); gs.className="node-gini";
+    gs.append("Gini "); const val = document.createElement("b"); val.textContent=fmtG(impurity); gs.append(val);
+    header.append(heading,gs);
+    const bar = document.createElement("div"); bar.className="bar"; bar.setAttribute("role","img");
+    bar.setAttribute("aria-label",labels.map((l,i)=>l+": "+counts[i]+" of "+n).join("; "));
+    for (let k=0;k<3;k++) if (counts[k]>0) {
+      const seg=document.createElement("span"); seg.className="segment"; seg.style.background=colors[k]; seg.style.flex=counts[k]+" 1 0%";
+      seg.title=labels[k]+": "+counts[k]+" ("+(100*counts[k]/n).toFixed(1)+"%)"; bar.append(seg);
+    }
+    const countRow = document.createElement("div"); countRow.className="cat-counts";
+    for (let k=0;k<3;k++) {
+      const item=document.createElement("span"); item.className="cat-count";
+      const sw=document.createElement("span"); sw.className="swatch"; sw.style.background=colors[k]; sw.setAttribute("aria-hidden","true");
+      const num=document.createElement("b"); num.textContent=counts[k];
+      item.append(sw, labels[k], num); countRow.append(item);
+    }
+    el.append(header,bar,countRow);
+  }
+  drawNode(nodes[0], "All students (empty model)", totals, empty);
+  function drawPlot() {
+    const p = predictors[active], s = states[active], current = s.splits[s.index], best = s.splits[s.best];
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (w < 70 || h < 70 || !ctx) return;
+    const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+    canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    const margin = { l:40, r:14, t:14, b:42 }, pw=w-margin.l-margin.r, ph=h-margin.t-margin.b;
+    const X = x => margin.l+(x-p.xMin)/(p.xMax-p.xMin)*pw;
+    const Y = y => margin.t+(yMax-y)/(yMax-yMin)*ph;
+    const bottom=Y(yMin), right=w-margin.r;
+    ctx.fillStyle="#fff"; ctx.fillRect(0,0,w,h);
+    ctx.font="11px system-ui, sans-serif"; ctx.textBaseline="middle";
+    for (let yi=Math.round(yMin*100); yi<=Math.round(yMax*100); yi+=2) {
+      const y=yi/100, yy=Y(y); ctx.strokeStyle="#e4eaed"; ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(margin.l,yy);ctx.lineTo(right,yy);ctx.stroke();
+      ctx.fillStyle="#52636c"; ctx.textAlign="right"; ctx.fillText(y.toFixed(2),margin.l-7,yy);
+    }
+    for (const tick of p.ticks) {
+      const x=X(tick); ctx.strokeStyle="#e9eef0";ctx.beginPath();ctx.moveTo(x,margin.t);ctx.lineTo(x,bottom);ctx.stroke();
+      ctx.fillStyle="#52636c"; ctx.textAlign="center"; ctx.fillText(tick.toString(),x,bottom+13);
+    }
+    ctx.strokeStyle="#8c9aa2";ctx.beginPath();ctx.moveTo(margin.l,margin.t);ctx.lineTo(margin.l,bottom);ctx.lineTo(right,bottom);ctx.stroke();
+    ctx.textAlign="center"; ctx.font="12px system-ui, sans-serif";ctx.fillStyle="#354750";ctx.fillText(p.short+" cutoff", margin.l+pw/2,h-9);
+    ctx.save();ctx.beginPath();ctx.rect(margin.l-7,margin.t-4,pw+14,ph+8);ctx.clip();
+    ctx.strokeStyle="#7e8d95";ctx.setLineDash([5,4]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(margin.l,Y(empty));ctx.lineTo(right,Y(empty));ctx.stroke();ctx.setLineDash([]);
+    function dot(score, radius, color, stroke="#fff", width=1.1) {
+      ctx.fillStyle=color;ctx.strokeStyle=stroke;ctx.lineWidth=width;
+      ctx.beginPath();ctx.arc(X(score.cutoff),Y(score.weighted),radius,0,Math.PI*2);ctx.fill();ctx.stroke();
+    }
+    if (s.revealed) {
+      ctx.strokeStyle="#7298b1";ctx.lineWidth=1.8;ctx.beginPath();
+      s.splits.forEach((v,i)=>{if(i===0)ctx.moveTo(X(v.cutoff),Y(v.weighted));else ctx.lineTo(X(v.cutoff),Y(v.weighted));});ctx.stroke();
+    } else {
+      for (const i of s.tested) if (i!==s.index) dot(s.splits[i],3,"#a6c0d1","#fff",.8);
+    }
+    ctx.strokeStyle="#94b7cb";ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(X(current.cutoff),bottom);ctx.lineTo(X(current.cutoff),Y(current.weighted));ctx.stroke();ctx.setLineDash([]);
+    if (s.revealed) dot(best,6.5,red);
+    if (s.revealed && s.index===s.best) {
+      ctx.strokeStyle=blue;ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(X(best.cutoff),Y(best.weighted),9.2,0,2*Math.PI);ctx.stroke();
+    } else dot(current,5,blue,"#fff",1.5);
+    ctx.restore();
+    canvas.setAttribute("aria-label",p.name+" cutoff "+fmtCut(current.cutoff,active)+" gives weighted Gini "+fmtG(current.weighted)+
+      ". Empty model Gini "+fmtG(empty)+". "+(s.revealed?"Best cutoff "+fmtCut(best.cutoff,active)+", weighted Gini "+fmtG(best.weighted)+".":s.tested.size+" tested cutoffs."));
+  }
+  function update() {
+    const p = predictors[active], s = states[active], cur = s.splits[s.index], best = s.splits[s.best];
+    root.querySelectorAll("[data-predictor]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.predictor===active)));
+    slider.max=s.splits.length-1;
+    slider.value=s.index;
+    slider.setAttribute("aria-valuetext",fmtCut(cur.cutoff,active)+(active===0?" hours":" GPA"));
+    ref("cutoff").textContent=fmtCut(cur.cutoff,active);
+    ref("range-min").textContent=fmtCut(s.splits[0].cutoff,active);
+    ref("range-max").textContent=fmtCut(s.splits[s.splits.length-1].cutoff,active);
+    drawNode(nodes[1],p.name+" ≤ "+fmtCut(cur.cutoff,active),cur.lc,cur.gl);
+    drawNode(nodes[2],p.name+" > "+fmtCut(cur.cutoff,active),cur.rc,cur.gr);
+    ref("weighted").textContent=fmtG(cur.weighted);
+    ref("numerator").textContent=cur.nl+" × "+fmtG(cur.gl)+" + "+cur.nr+" × "+fmtG(cur.gr);
+    ref("denominator").textContent=N;ref("formula-result").textContent=fmtG(cur.weighted);
+    ref("candidate-count").textContent=s.splits.length+" possible cutoffs";
+    ref("best-legend").hidden=!s.revealed;
+    searchButton.textContent=s.revealed?"Hide full search":"Evaluate all possible splits";
+    searchButton.setAttribute("aria-pressed",String(s.revealed));
+    ref("best-text").textContent=s.revealed?"Best: "+fmtCut(best.cutoff,active)+" → "+fmtG(best.weighted):"";
+    const list=ref("best-list");list.replaceChildren();
+    // Keep revealed minima visible when switching predictors, so students
+    // can compare the two candidate variables without memorizing numbers.
+    states.forEach((st,i)=>{
+      if(!st.revealed)return;
+      const span=document.createElement("span"), strong=document.createElement("b");
+      strong.textContent=predictors[i].name+": ";
+      const bs=st.splits[st.best];
+      span.append(strong,"best Gini "+fmtG(bs.weighted)+" at "+fmtCut(bs.cutoff,i));list.append(span);
+    });
+    ref("status").textContent=p.name+" cutoff "+fmtCut(cur.cutoff,active)+ ". Left group "+cur.nl+" students, Gini "+fmtG(cur.gl)+
+      ". Right group "+cur.nr+" students, Gini "+fmtG(cur.gr)+". Weighted Gini "+fmtG(cur.weighted)+".";
+    drawPlot();
+  }
+  root.querySelectorAll("[data-predictor]").forEach(b=>b.addEventListener("click",()=>{
+    active=+b.dataset.predictor;update();
+  }));
+  slider.addEventListener("input",()=>{
+    const s=states[active];s.index=+slider.value;s.tested.add(s.index);update();
+  });
+  searchButton.addEventListener("click",()=>{
+    const s=states[active];s.revealed=!s.revealed;
+    if(s.revealed){s.index=s.best;s.tested.add(s.best);}
+    update();
+  });
+  if (typeof ResizeObserver!=="undefined") {
+    const observer=new ResizeObserver(()=>drawPlot());observer.observe(canvas);
+  } else window.addEventListener("resize",drawPlot);
+  update();
+})();
+</script>
+</body>
+</html>
