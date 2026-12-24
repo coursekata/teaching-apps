@@ -1,9 +1,32 @@
 <!doctype html>
+<!--
+  COURSEKATA GINI SPLIT DEMO — USER INSTRUCTIONS
+
+  Standalone page (one predictor per instance; no predictor selector):
+    Default: https://coursekata.github.io/teaching-apps/gini-split-demo.html
+    Study hours: https://coursekata.github.io/teaching-apps/gini-split-demo.html?predictor=study_hours
+    Prior GPA:   https://coursekata.github.io/teaching-apps/gini-split-demo.html?predictor=prior_gpa
+  Supported values are study_hours and prior_gpa. Missing or unrecognized values
+  fall back to study_hours. Additional query parameters (e.g., v=commit) are OK.
+
+  Embedding in Jupyter: read the HTML and display it with IRdisplay::display_html.
+  It defaults to study_hours. To force another predictor for an inline copy,
+  add data-predictor="prior_gpa" to the opening div with data-ck-gini-split.
+  An explicit data-predictor attribute takes precedence over the page URL.
+  When embedding a standalone iframe, use the corresponding predictor URL.
+  Note: fetching an HTML file with a query parameter and injecting its bytes inline
+  does not pass the fetched URL's query parameters to the executing JavaScript.
+
+  Each instance starts with the smallest possible cutoff. Next/Previous and the
+  slider reveal the ordered prefix of cutoffs; moving back erases later points.
+  Show All reveals the full search and highlights the minimum in red; Reset starts
+  again. The embedded college_success data requires no separate network fetch.
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ranger's algorithm for finding the best split | CourseKata</title>
+<title>How ranger Finds the Best Split for study_hours | CourseKata</title>
 <style>
 /* Scoped to the demo so this HTML can also be inserted into a Jupyter output. */
 .ck-gini-split, .ck-gini-split * { box-sizing: border-box; }
@@ -17,20 +40,15 @@
 }
 .ck-gini-split h1,.ck-gini-split h2,.ck-gini-split p { margin:0; color:inherit; }
 .ck-gini-split h1 { font-size:24px; letter-spacing:-.035em; line-height:1.2; font-weight:720; }
+.ck-gini-split h1 code { font-size:.94em; letter-spacing:-.03em; font-weight:inherit; color:inherit; background:transparent !important; padding:0; }
 .ck-gini-split .subtitle { color:var(--muted); font-size:14px; margin-top:5px; }
 .ck-gini-split button,.ck-gini-split input { font:inherit; }
 .ck-gini-split button { cursor:pointer; margin:0; color:var(--ink); }
 .ck-gini-split button:focus-visible,.ck-gini-split input:focus-visible { outline:3px solid #76b8e2; outline-offset:3px; }
-.ck-gini-split .controls { display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px 18px; margin:18px 0 16px; }
 .ck-gini-split .control-group { display:flex; flex-direction:column; align-items:flex-start; gap:5px; }
 .ck-gini-split .label { font-size:12px; color:var(--muted); font-weight:650; }
-.ck-gini-split .segmented { display:flex; border:1px solid #b6c5cb; padding:3px; border-radius:7px; gap:3px; background:#f4f7f8; }
-.ck-gini-split .segmented button { border:0; background:transparent; padding:7px 14px; border-radius:5px; font-weight:600; white-space:nowrap; }
-.ck-gini-split .segmented button[aria-pressed="true"] { background:#fff; color:#145f90; box-shadow:0 1px 4px #18384520; }
-.ck-gini-split .segmented button:hover { background:#e4edf1; }
-.ck-gini-split .segmented button[aria-pressed="true"]:hover { background:#fff; }
-.ck-gini-split .range-group { flex:1 1 170px; min-width:155px; max-width:238px; }
-.ck-gini-split .stepper { display:flex; align-items:center; gap:8px; }
+.ck-gini-split .range-group { grid-area:slider; justify-self:center; align-self:center; width:min(85%, 330px); min-width:0; }
+.ck-gini-split .stepper { grid-area:stepper; display:flex; justify-self:center; align-self:center; align-items:center; gap:8px; }
 .ck-gini-split .current-cutoff { min-width:89px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:1px; }
 .ck-gini-split .current-cutoff .label { white-space:nowrap; font-size:11px; }
 .ck-gini-split .cutoff-value { font-size:27px; line-height:1.08; font-weight:750; color:var(--blue); white-space:nowrap; }
@@ -43,7 +61,8 @@
 
 .ck-gini-split input[type=range] { width:100%; accent-color:var(--blue); margin:4px 0; height:20px; cursor:ew-resize; }
 .ck-gini-split .range-ends { display:flex; justify-content:space-between; width:100%; font-size:11px; color:var(--muted); }
-.ck-gini-split .panel-grid { display:grid; grid-template-columns:minmax(0,1.04fr) minmax(0,1fr); gap:15px; align-items:stretch; }
+.ck-gini-split .panel-grid { display:grid; grid-template-columns:minmax(0,1.04fr) minmax(0,1fr); grid-template-areas:"stepper slider" "tree graph"; gap:12px 15px; align-items:stretch; margin-top:16px; }
+.ck-gini-split .tree-panel { grid-area:tree; }
 .ck-gini-split .panel { border:1px solid var(--line); border-radius:10px; padding:14px; min-width:0; }
 .ck-gini-split .panel-title { display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
 .ck-gini-split h2 { font-size:16px; line-height:1.2; font-weight:680; }
@@ -73,7 +92,7 @@
 .ck-gini-split .fraction { display:inline-flex; flex-direction:column; white-space:nowrap; text-align:center; }
 .ck-gini-split .fraction .numerator { border-bottom:1px solid #88979f; padding:0 4px 2px; }
 .ck-gini-split .fraction .denominator { padding-top:2px; }
-.ck-gini-split .plot-panel { display:flex; flex-direction:column; }
+.ck-gini-split .plot-panel { grid-area:graph; display:flex; flex-direction:column; }
 .ck-gini-split .plot-panel .panel-title { margin-bottom:5px; }
 .ck-gini-split .candidate-count { color:var(--muted); font-size:11px; }
 .ck-gini-split .plot { width:100%; height:255px; display:block; }
@@ -86,14 +105,11 @@
 .ck-gini-split .search-result { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:40px; border-top:1px solid var(--line); margin-top:12px; padding:9px 0 0; text-align:center; }
 .ck-gini-split .best-text { font-weight:750; color:var(--red); font-size:18px; line-height:1.2; }
 .ck-gini-split .best-text:empty { margin-top:-6px; }
-.ck-gini-split .best-list { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin-top:12px; font-size:12px; color:#465b66; text-align:center; }
-.ck-gini-split .best-list:empty { display:none; }
-.ck-gini-split .best-list b { color:var(--ink); }
 .ck-gini-split .bottom-note { font-size:11px; color:var(--muted); margin:10px 2px 0; text-align:center; }
 .ck-gini-split .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
 .ck-gini-split [hidden] { display:none !important; }
 @container (max-width:850px) {
-  .ck-gini-split .panel-grid { grid-template-columns:minmax(0,1fr); }
+  .ck-gini-split .panel-grid { grid-template-columns:minmax(0,1fr); grid-template-areas:"stepper" "tree" "slider" "graph"; }
   .ck-gini-split .child-nodes { max-width:640px; margin:auto; }
   .ck-gini-split .branches { max-width:640px; margin:auto; }
   .ck-gini-split .node-title { font-size:14px; }
@@ -107,8 +123,8 @@
   .ck-gini-split .cat-counts { gap:2px 5px; }
   .ck-gini-split .cat-count { font-size:10px; }
   .ck-gini-split .plot { height:235px; }
-  .ck-gini-split .controls { gap:12px; margin:15px 0; }
-  .ck-gini-split .range-group { max-width:none; }
+  .ck-gini-split .panel-grid { margin-top:14px; }
+  .ck-gini-split .range-group { width:100%; }
   .ck-gini-split .stepper { gap:6px; width:100%; justify-content:space-between; }
   .ck-gini-split .step-btn { padding:8px 7px; font-size:12px; }
   .ck-gini-split .current-cutoff { min-width:78px; }
@@ -117,29 +133,15 @@
 </head>
 <body>
 <div class="ck-gini-split" data-ck-gini-split>
-  <h1>ranger's algorithm for finding the best split</h1>
+  <h1>How ranger Finds the Best Split for <code data-ref="predictor-name">study_hours</code></h1>
   <p class="subtitle">Move through the possible cutoffs to see how each split changes the grade distributions and overall impurity.</p>
-  <div class="controls">
-    <div class="control-group">
-      <span class="label">Predictor</span>
-      <div class="segmented" role="group" aria-label="Predictor">
-        <button data-predictor="0" type="button" aria-pressed="true">Study hours</button>
-        <button data-predictor="1" type="button" aria-pressed="false">Prior GPA</button>
-      </div>
-    </div>
-    <div class="control-group range-group">
-      <span class="label">Search cutoffs</span>
-      <input data-ref="slider" aria-label="Split cutoff" type="range" min="0" max="141" step="1" value="0">
-      <div class="range-ends"><span data-ref="range-min"></span><span data-ref="range-max"></span></div>
-    </div>
+  <div class="panel-grid">
     <div class="stepper" role="group" aria-label="Step through cutoffs">
       <button type="button" class="step-btn" data-ref="prev">‹ Previous Split</button>
       <div class="current-cutoff"><span class="label">Current cutoff</span><output class="cutoff-value" data-ref="cutoff"></output></div>
       <button type="button" class="step-btn" data-ref="next">Next Split ›</button>
     </div>
-  </div>
-  <div class="panel-grid">
-    <section class="panel">
+    <section class="panel tree-panel">
       <div class="panel-title"><h2>How mixed are the groups?</h2></div>
       <div class="node root-node" data-ref="root-node"></div>
       <div class="branches" aria-hidden="true"></div>
@@ -155,6 +157,11 @@
         </div>
       </div>
     </section>
+    <div class="control-group range-group">
+      <span class="label">Search cutoffs</span>
+      <input data-ref="slider" aria-label="Split cutoff" type="range" min="0" max="141" step="1" value="0">
+      <div class="range-ends"><span data-ref="range-min"></span><span data-ref="range-max"></span></div>
+    </div>
     <section class="panel plot-panel">
       <div class="panel-title"><h2>Weighted Gini by cutoff</h2><span class="candidate-count" data-ref="candidate-count"></span></div>
       <canvas class="plot" data-ref="plot" role="img" aria-label="Plot of weighted Gini impurity versus split cutoff"></canvas>
@@ -173,7 +180,6 @@
       </div>
     </section>
   </div>
-  <div class="best-list" data-ref="best-list" aria-label="Best splits by predictor"></div>
   <p class="bottom-note">Each possible cutoff is the midpoint between two consecutive distinct observed values. Data: <code>college_success</code>, 400 students.</p>
   <div class="sr-only" data-ref="status" aria-live="polite"></div>
 </div>
@@ -197,8 +203,8 @@
   const colors = ["#F5A7B0", "#9BDCE1", "#C2AFE7"];
   const blue = "#17689a", red = "#b44747";
   const predictors = [
-    { name: "Study hours", short:"Study hours", digits:2, ticks:[0,5,10,15,20,25], xMin:0, xMax:25 },
-    { name: "Prior GPA", short:"Prior GPA", digits:3, ticks:[1.5,2,2.5,3,3.5,4], xMin:1.5, xMax:4 }
+    { variable:"study_hours", name: "Study hours", short:"Study hours", digits:2, ticks:[0,5,10,15,20,25], xMin:0, xMax:25 },
+    { variable:"prior_gpa", name: "Prior GPA", short:"Prior GPA", digits:3, ticks:[1.5,2,2.5,3,3.5,4], xMin:1.5, xMax:4 }
   ];
   const sum = a => a.reduce((s,x) => s+x, 0);
   const totals = [0,0,0];
@@ -231,15 +237,20 @@
     }
     return out;
   }
-  const states = predictors.map((p,i) => {
-    const splits = candidates(i);
-    const best = splits.reduce((b,s,k) => s.weighted < splits[b].weighted-1e-12 ? k : b, 0);
-    return { splits, index:0, best };
-  });
-  const minimum = Math.min(...states.map(s => s.splits[s.best].weighted));
+  // The root attribute supports inline embeddings; the URL supports standalone use.
+  const requested = root.getAttribute("data-predictor") || new URLSearchParams(window.location.search).get("predictor");
+  const active = requested === "prior_gpa" ? 1 : 0;
+  const predictor = predictors[active];
+  ref("predictor-name").textContent = predictor.variable;
+  if (root.parentElement === document.body) {
+    document.title = "How ranger Finds the Best Split for " + predictor.variable + " | CourseKata";
+  }
+  const splits = candidates(active);
+  const bestIndex = splits.reduce((b,s,k) => s.weighted < splits[b].weighted-1e-12 ? k : b, 0);
+  const state = { splits, index:0, best:bestIndex };
+  const minimum = splits[bestIndex].weighted;
   const yMin = Math.floor((minimum-.003)/.02)*.02, yMax = Math.ceil((empty+.001)/.02)*.02;
   const complete = s => s.index === s.splits.length-1;
-  let active = 0;
   function drawNode(el, title, counts, impurity) {
     const n = sum(counts);
     el.replaceChildren();
@@ -268,7 +279,7 @@
   }
   drawNode(nodes[0], "All students (empty model)", totals, empty);
   function drawPlot() {
-    const p = predictors[active], s = states[active], current = s.splits[s.index], best = s.splits[s.best];
+    const p = predictors[active], s = state, current = s.splits[s.index], best = s.splits[s.best];
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (w < 70 || h < 70 || !ctx) return;
     const dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
@@ -313,8 +324,7 @@
       ". Empty model Gini "+fmtG(empty)+". "+(s.index+1)+" of "+s.splits.length+" cutoffs evaluated. "+(complete(s)?"Best cutoff "+fmtCut(best.cutoff,active)+", weighted Gini "+fmtG(best.weighted)+".":""));
   }
   function update() {
-    const p = predictors[active], s = states[active], cur = s.splits[s.index], best = s.splits[s.best];
-    root.querySelectorAll("[data-predictor]").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.predictor===active)));
+    const p = predictors[active], s = state, cur = s.splits[s.index], best = s.splits[s.best];
     slider.max=s.splits.length-1;
     slider.value=s.index;
     slider.setAttribute("aria-valuetext",fmtCut(cur.cutoff,active)+(active===0?" hours":" GPA"));
@@ -333,33 +343,20 @@
     next.disabled=complete(s);
     searchButton.disabled=complete(s);
     ref("best-text").textContent=complete(s)?"Best split: "+fmtCut(best.cutoff,active)+"  |  Weighted Gini "+fmtG(best.weighted):"";
-    const list=ref("best-list");list.replaceChildren();
-    // Keep revealed minima visible when switching predictors, so students
-    // can compare the two candidate variables without memorizing numbers.
-    states.forEach((st,i)=>{
-      if(!complete(st))return;
-      const span=document.createElement("span"), strong=document.createElement("b");
-      strong.textContent=predictors[i].name+": ";
-      const bs=st.splits[st.best];
-      span.append(strong,"best Gini "+fmtG(bs.weighted)+" at "+fmtCut(bs.cutoff,i));list.append(span);
-    });
     ref("status").textContent=p.name+" cutoff "+fmtCut(cur.cutoff,active)+ ". Left group "+cur.nl+" students, Gini "+fmtG(cur.gl)+
       ". Right group "+cur.nr+" students, Gini "+fmtG(cur.gr)+". Weighted Gini "+fmtG(cur.weighted)+".";
     drawPlot();
   }
-  root.querySelectorAll("[data-predictor]").forEach(b=>b.addEventListener("click",()=>{
-    active=+b.dataset.predictor;update();
-  }));
   function goTo(index) {
-    const s=states[active];
+    const s=state;
     s.index=Math.max(0,Math.min(s.splits.length-1,index));
     update();
   }
   slider.addEventListener("input",()=>goTo(+slider.value));
-  prev.addEventListener("click",()=>goTo(states[active].index-1));
-  next.addEventListener("click",()=>goTo(states[active].index+1));
+  prev.addEventListener("click",()=>goTo(state.index-1));
+  next.addEventListener("click",()=>goTo(state.index+1));
   reset.addEventListener("click",()=>goTo(0));
-  searchButton.addEventListener("click",()=>goTo(states[active].splits.length-1));
+  searchButton.addEventListener("click",()=>goTo(state.splits.length-1));
   if (typeof ResizeObserver!=="undefined") {
     const observer=new ResizeObserver(()=>drawPlot());observer.observe(canvas);
   } else window.addEventListener("resize",drawPlot);
