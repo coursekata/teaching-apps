@@ -21,7 +21,7 @@
 .ck-gini-split button,.ck-gini-split input { font:inherit; }
 .ck-gini-split button { cursor:pointer; margin:0; color:var(--ink); }
 .ck-gini-split button:focus-visible,.ck-gini-split input:focus-visible { outline:3px solid #76b8e2; outline-offset:3px; }
-.ck-gini-split .controls { display:flex; align-items:flex-end; flex-wrap:wrap; gap:16px 24px; margin:20px 0 16px; }
+.ck-gini-split .controls { display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px 18px; margin:18px 0 16px; }
 .ck-gini-split .control-group { display:flex; flex-direction:column; align-items:flex-start; gap:5px; }
 .ck-gini-split .label { font-size:12px; color:var(--muted); font-weight:650; }
 .ck-gini-split .segmented { display:flex; border:1px solid #b6c5cb; padding:3px; border-radius:7px; gap:3px; background:#f4f7f8; }
@@ -29,9 +29,18 @@
 .ck-gini-split .segmented button[aria-pressed="true"] { background:#fff; color:#145f90; box-shadow:0 1px 4px #18384520; }
 .ck-gini-split .segmented button:hover { background:#e4edf1; }
 .ck-gini-split .segmented button[aria-pressed="true"]:hover { background:#fff; }
-.ck-gini-split .range-group { flex:1 1 220px; min-width:0; }
-.ck-gini-split .range-head { display:flex; align-items:baseline; justify-content:space-between; width:100%; gap:8px; }
-.ck-gini-split .cutoff-value { font-size:19px; font-weight:750; color:var(--blue); white-space:nowrap; }
+.ck-gini-split .range-group { flex:1 1 170px; min-width:155px; max-width:238px; }
+.ck-gini-split .stepper { display:flex; align-items:center; gap:8px; }
+.ck-gini-split .current-cutoff { min-width:89px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:1px; }
+.ck-gini-split .current-cutoff .label { white-space:nowrap; font-size:11px; }
+.ck-gini-split .cutoff-value { font-size:27px; line-height:1.08; font-weight:750; color:var(--blue); white-space:nowrap; }
+.ck-gini-split .step-btn,.ck-gini-split .reset-btn,.ck-gini-split .show-btn { border:1px solid #b6c5cb; background:#fff; border-radius:6px; padding:9px 10px; font-size:13px; line-height:1.15; font-weight:650; white-space:nowrap; }
+.ck-gini-split .step-btn:hover:not(:disabled),.ck-gini-split .reset-btn:hover:not(:disabled) { background:#edf3f6; }
+.ck-gini-split .actions { display:flex; align-items:center; gap:7px; padding-bottom:0; }
+.ck-gini-split .show-btn { background:var(--blue); color:#fff; border-color:var(--blue); }
+.ck-gini-split .show-btn:hover:not(:disabled) { background:#13547c; }
+.ck-gini-split .controls button:disabled { opacity:.42; cursor:default; }
+
 .ck-gini-split input[type=range] { width:100%; accent-color:var(--blue); margin:4px 0; height:20px; cursor:ew-resize; }
 .ck-gini-split .range-ends { display:flex; justify-content:space-between; width:100%; font-size:11px; color:var(--muted); }
 .ck-gini-split .panel-grid { display:grid; grid-template-columns:minmax(0,1.04fr) minmax(0,1fr); gap:15px; align-items:stretch; }
@@ -71,13 +80,11 @@
 .ck-gini-split .plot-legend { display:flex; justify-content:center; gap:8px 16px; align-items:center; flex-wrap:wrap; color:var(--muted); font-size:11px; margin-top:2px; }
 .ck-gini-split .legend-item { display:flex; align-items:center; gap:5px; }
 .ck-gini-split .legend-dot { width:9px; height:9px; border-radius:50%; background:var(--blue); display:inline-block; }
+.ck-gini-split .legend-trace { width:17px; height:0; border-top:2px solid #7298b1; }
 .ck-gini-split .legend-best { background:var(--red); }
 .ck-gini-split .legend-line { width:17px; height:0; border-top:2px dashed #7e8d95; }
-.ck-gini-split .search-actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:space-between; border-top:1px solid var(--line); padding-top:12px; margin-top:12px; }
-.ck-gini-split .search-btn { color:#fff; background:var(--blue); border:1px solid var(--blue); border-radius:6px; padding:8px 12px; font-size:13px; font-weight:650; }
-.ck-gini-split .search-btn:hover { background:#13547c; }
-.ck-gini-split .search-btn[aria-pressed=true] { background:#f2f7fa; border-color:#a2bdcd; color:#145f90; }
-.ck-gini-split .best-text { font-weight:650; color:var(--red); font-size:12px; }
+.ck-gini-split .search-result { display:flex; align-items:center; justify-content:center; min-height:40px; border-top:1px solid var(--line); margin-top:12px; padding:9px 0 0; text-align:center; }
+.ck-gini-split .best-text { font-weight:700; color:var(--red); font-size:14px; }
 .ck-gini-split .best-list { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 16px; margin-top:12px; font-size:12px; color:#465b66; text-align:center; }
 .ck-gini-split .best-list:empty { display:none; }
 .ck-gini-split .best-list b { color:var(--ink); }
@@ -100,13 +107,17 @@
   .ck-gini-split .cat-count { font-size:10px; }
   .ck-gini-split .plot { height:235px; }
   .ck-gini-split .controls { gap:12px; margin:15px 0; }
+  .ck-gini-split .range-group { max-width:none; }
+  .ck-gini-split .stepper { gap:6px; width:100%; justify-content:space-between; }
+  .ck-gini-split .step-btn { padding:8px 7px; font-size:12px; }
+  .ck-gini-split .current-cutoff { min-width:78px; }
 }
 </style>
 </head>
 <body>
 <div class="ck-gini-split" data-ck-gini-split>
   <h1>Finding the best split</h1>
-  <p class="subtitle">Move the cutoff to see how the split changes the distribution of grade outcomes and the overall impurity.</p>
+  <p class="subtitle">Move through the possible cutoffs to see how each split changes the grade distributions and overall impurity.</p>
   <div class="controls">
     <div class="control-group">
       <span class="label">Predictor</span>
@@ -116,9 +127,18 @@
       </div>
     </div>
     <div class="control-group range-group">
-      <div class="range-head"><span class="label">Split cutoff</span><output class="cutoff-value" data-ref="cutoff"></output></div>
+      <span class="label">Search cutoffs</span>
       <input data-ref="slider" aria-label="Split cutoff" type="range" min="0" max="141" step="1" value="0">
       <div class="range-ends"><span data-ref="range-min"></span><span data-ref="range-max"></span></div>
+    </div>
+    <div class="stepper" role="group" aria-label="Step through cutoffs">
+      <button type="button" class="step-btn" data-ref="prev">‹ Previous Split</button>
+      <div class="current-cutoff"><span class="label">Current cutoff</span><output class="cutoff-value" data-ref="cutoff"></output></div>
+      <button type="button" class="step-btn" data-ref="next">Next Split ›</button>
+    </div>
+    <div class="actions" role="group" aria-label="Search actions">
+      <button type="button" class="reset-btn" data-ref="reset">Reset</button>
+      <button type="button" class="show-btn" data-ref="search">Show All</button>
     </div>
   </div>
   <div class="panel-grid">
@@ -131,7 +151,7 @@
         <div class="node" data-ref="right-node"></div>
       </div>
       <div class="weighted">
-        <div class="weighted-top"><span class="weighted-label">Weighted Gini</span><span class="weighted-value" data-ref="weighted"></span></div>
+        <div class="weighted-top"><span class="weighted-label">Weighted Gini at current cutoff</span><span class="weighted-value" data-ref="weighted"></span></div>
         <div class="weighted-formula" aria-label="Weighted average of the two group impurity scores">
           <div class="fraction"><div class="numerator" data-ref="numerator"></div><div class="denominator" data-ref="denominator"></div></div>
           <span>≈</span><b data-ref="formula-result"></b>
@@ -143,11 +163,11 @@
       <canvas class="plot" data-ref="plot" role="img" aria-label="Plot of weighted Gini impurity versus split cutoff"></canvas>
       <div class="plot-legend">
         <span class="legend-item"><span class="legend-line"></span>Empty model</span>
-        <span class="legend-item"><span class="legend-dot"></span>Tested cutoff</span>
+        <span class="legend-item"><span class="legend-trace"></span>Evaluated cutoffs</span>
+        <span class="legend-item"><span class="legend-dot"></span>Current cutoff</span>
         <span class="legend-item" data-ref="best-legend" hidden><span class="legend-dot legend-best"></span>Best split</span>
       </div>
-      <div class="search-actions">
-        <button type="button" class="search-btn" data-ref="search" aria-pressed="false">Evaluate all possible splits</button>
+      <div class="search-result">
         <span class="best-text" data-ref="best-text" aria-live="polite"></span>
       </div>
     </section>
@@ -171,12 +191,13 @@
   const nodes = [ref("root-node"), ref("left-node"), ref("right-node")];
   const canvas = ref("plot"), ctx = canvas.getContext("2d");
   const slider = ref("slider"), searchButton = ref("search");
+  const prev = ref("prev"), next = ref("next"), reset = ref("reset");
   const labels = ["Fail", "Pass (not A)", "A"];
   const colors = ["#F5A7B0", "#9BDCE1", "#C2AFE7"];
   const blue = "#17689a", red = "#b44747";
   const predictors = [
-    { name: "Study hours", short:"Study hours", digits:2, initial:5, ticks:[0,5,10,15,20,25], xMin:0, xMax:25 },
-    { name: "Prior GPA", short:"Prior GPA", digits:3, initial:3, ticks:[1.5,2,2.5,3,3.5,4], xMin:1.5, xMax:4 }
+    { name: "Study hours", short:"Study hours", digits:2, ticks:[0,5,10,15,20,25], xMin:0, xMax:25 },
+    { name: "Prior GPA", short:"Prior GPA", digits:3, ticks:[1.5,2,2.5,3,3.5,4], xMin:1.5, xMax:4 }
   ];
   const sum = a => a.reduce((s,x) => s+x, 0);
   const totals = [0,0,0];
@@ -211,12 +232,12 @@
   }
   const states = predictors.map((p,i) => {
     const splits = candidates(i);
-    const nearest = splits.reduce((b,s,k) => Math.abs(s.cutoff-p.initial) < Math.abs(splits[b].cutoff-p.initial)-1e-10 ? k : b, 0);
     const best = splits.reduce((b,s,k) => s.weighted < splits[b].weighted-1e-12 ? k : b, 0);
-    return { splits, index:nearest, best, revealed:false, tested:new Set([nearest]) };
+    return { splits, index:0, best };
   });
   const minimum = Math.min(...states.map(s => s.splits[s.best].weighted));
   const yMin = Math.floor((minimum-.003)/.02)*.02, yMax = Math.ceil((empty+.001)/.02)*.02;
+  const complete = s => s.index === s.splits.length-1;
   let active = 0;
   function drawNode(el, title, counts, impurity) {
     const n = sum(counts);
@@ -275,20 +296,20 @@
       ctx.fillStyle=color;ctx.strokeStyle=stroke;ctx.lineWidth=width;
       ctx.beginPath();ctx.arc(X(score.cutoff),Y(score.weighted),radius,0,Math.PI*2);ctx.fill();ctx.stroke();
     }
-    if (s.revealed) {
-      ctx.strokeStyle="#7298b1";ctx.lineWidth=1.8;ctx.beginPath();
-      s.splits.forEach((v,i)=>{if(i===0)ctx.moveTo(X(v.cutoff),Y(v.weighted));else ctx.lineTo(X(v.cutoff),Y(v.weighted));});ctx.stroke();
-    } else {
-      for (const i of s.tested) if (i!==s.index) dot(s.splits[i],3,"#a6c0d1","#fff",.8);
-    }
+    // Reveal the ordered prefix from the first candidate to the current one.
+    // Moving backwards naturally erases all larger cutoffs.
+    const evaluated = s.splits.slice(0,s.index+1);
+    ctx.strokeStyle="#7298b1";ctx.lineWidth=1.8;ctx.beginPath();
+    evaluated.forEach((v,i)=>{if(i===0)ctx.moveTo(X(v.cutoff),Y(v.weighted));else ctx.lineTo(X(v.cutoff),Y(v.weighted));});ctx.stroke();
+    for (let i=0;i<s.index;i++) dot(evaluated[i],1.5,"#7298b1","#7298b1",.5);
     ctx.strokeStyle="#94b7cb";ctx.lineWidth=1;ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(X(current.cutoff),bottom);ctx.lineTo(X(current.cutoff),Y(current.weighted));ctx.stroke();ctx.setLineDash([]);
-    if (s.revealed) dot(best,6.5,red);
-    if (s.revealed && s.index===s.best) {
+    if (complete(s)) dot(best,6.5,red);
+    if (complete(s) && s.index===s.best) {
       ctx.strokeStyle=blue;ctx.lineWidth=1.8;ctx.beginPath();ctx.arc(X(best.cutoff),Y(best.weighted),9.2,0,2*Math.PI);ctx.stroke();
     } else dot(current,5,blue,"#fff",1.5);
     ctx.restore();
     canvas.setAttribute("aria-label",p.name+" cutoff "+fmtCut(current.cutoff,active)+" gives weighted Gini "+fmtG(current.weighted)+
-      ". Empty model Gini "+fmtG(empty)+". "+(s.revealed?"Best cutoff "+fmtCut(best.cutoff,active)+", weighted Gini "+fmtG(best.weighted)+".":s.tested.size+" tested cutoffs."));
+      ". Empty model Gini "+fmtG(empty)+". "+(s.index+1)+" of "+s.splits.length+" cutoffs evaluated. "+(complete(s)?"Best cutoff "+fmtCut(best.cutoff,active)+", weighted Gini "+fmtG(best.weighted)+".":""));
   }
   function update() {
     const p = predictors[active], s = states[active], cur = s.splits[s.index], best = s.splits[s.best];
@@ -304,16 +325,18 @@
     ref("weighted").textContent=fmtG(cur.weighted);
     ref("numerator").textContent=cur.nl+" × "+fmtG(cur.gl)+" + "+cur.nr+" × "+fmtG(cur.gr);
     ref("denominator").textContent=N;ref("formula-result").textContent=fmtG(cur.weighted);
-    ref("candidate-count").textContent=s.splits.length+" possible cutoffs";
-    ref("best-legend").hidden=!s.revealed;
-    searchButton.textContent=s.revealed?"Hide full search":"Evaluate all possible splits";
-    searchButton.setAttribute("aria-pressed",String(s.revealed));
-    ref("best-text").textContent=s.revealed?"Best: "+fmtCut(best.cutoff,active)+" → "+fmtG(best.weighted):"";
+    ref("candidate-count").textContent=(s.index+1)+" of "+s.splits.length+" cutoffs evaluated";
+    ref("best-legend").hidden=!complete(s);
+    prev.disabled=s.index===0;
+    reset.disabled=s.index===0;
+    next.disabled=complete(s);
+    searchButton.disabled=complete(s);
+    ref("best-text").textContent=complete(s)?"Best split: "+fmtCut(best.cutoff,active)+"  |  Weighted Gini "+fmtG(best.weighted):"";
     const list=ref("best-list");list.replaceChildren();
     // Keep revealed minima visible when switching predictors, so students
     // can compare the two candidate variables without memorizing numbers.
     states.forEach((st,i)=>{
-      if(!st.revealed)return;
+      if(!complete(st))return;
       const span=document.createElement("span"), strong=document.createElement("b");
       strong.textContent=predictors[i].name+": ";
       const bs=st.splits[st.best];
@@ -326,14 +349,16 @@
   root.querySelectorAll("[data-predictor]").forEach(b=>b.addEventListener("click",()=>{
     active=+b.dataset.predictor;update();
   }));
-  slider.addEventListener("input",()=>{
-    const s=states[active];s.index=+slider.value;s.tested.add(s.index);update();
-  });
-  searchButton.addEventListener("click",()=>{
-    const s=states[active];s.revealed=!s.revealed;
-    if(s.revealed){s.index=s.best;s.tested.add(s.best);}
+  function goTo(index) {
+    const s=states[active];
+    s.index=Math.max(0,Math.min(s.splits.length-1,index));
     update();
-  });
+  }
+  slider.addEventListener("input",()=>goTo(+slider.value));
+  prev.addEventListener("click",()=>goTo(states[active].index-1));
+  next.addEventListener("click",()=>goTo(states[active].index+1));
+  reset.addEventListener("click",()=>goTo(0));
+  searchButton.addEventListener("click",()=>goTo(states[active].splits.length-1));
   if (typeof ResizeObserver!=="undefined") {
     const observer=new ResizeObserver(()=>drawPlot());observer.observe(canvas);
   } else window.addEventListener("resize",drawPlot);
