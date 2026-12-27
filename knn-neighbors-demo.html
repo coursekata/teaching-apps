@@ -1,0 +1,284 @@
+<!doctype html>
+<!--
+  COURSEKATA K-NEAREST NEIGHBORS DEMO — USER INSTRUCTIONS
+
+  Standalone:
+    Default (one predictor): knn-neighbors-demo.html
+    Two predictors: knn-neighbors-demo.html?predictors=2
+    Explicit one predictor: knn-neighbors-demo.html?predictors=1
+
+  In a Jupyter notebook, fetch with readLines() and display the HTML via
+  IRdisplay::display_html(). The opening root div has the attribute
+  data-predictors set to auto. Replace that value with 1 or 2 in the HTML
+  string to select the desired mode for an inline instance. In R, for example:
+    app_html <- paste(readLines(app_url, encoding = "UTF-8"), collapse = "\n")
+    app_html <- gsub('data-predictors="auto"', 'data-predictors="2"',
+                    app_html, fixed = TRUE)
+    IRdisplay::display_html(app_html)
+  Fetching bytes with a URL query parameter does not pass the query parameter
+  through to JavaScript in inline notebook output. Explicit root attributes take
+  precedence. The scripts/styles are scoped so multiple copies can coexist.
+
+  Click or drag inside the plot to position the new student. You can also edit
+  the predictor values. Move the slider or type a number to change k. With two
+  predictors you can compare distances based on original units and on
+  standardized predictors (the default). All observations are drawn from the
+  canonical 400-row college_success dataset in the notebooks repository.
+  The new student is not included in the reference dataset. Exactly k rows
+  are selected; ties at the boundary are resolved in original data row order.
+  All neighbors are equally weighted and predictions are proportions of
+  passed=1. Jitter in the 1-D plot changes only the vertical display position;
+  the outcome is still binary, and only study_hours enter the distance.
+  The ellipse in original predictor units represents a circle after
+  standardization by the reference sample's standard deviations.
+
+  No external JavaScript or data file is needed. Reset restores the initial
+  example. This file is intended for both desktop browsers and inline notebooks.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predicting with K-nearest neighbors | CourseKata</title>
+<style>
+.ck-knn, .ck-knn * { box-sizing:border-box; }
+.ck-knn {
+  --ink:#27373f; --muted:#53636b; --line:#d5dfe2; --accent:#087d88;
+  --fail:#FF8093; --pass:#00CADB; --gold:#926514;
+  font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;
+  color:var(--ink); background:white; max-width:1100px; margin:auto;
+  padding:13px 15px 12px; container-type:inline-size; text-align:left;
+  font-variant-numeric:tabular-nums;
+}
+.ck-knn h1,.ck-knn p { margin:0; color:inherit; }
+.ck-knn h1 { font-size:24px; line-height:1.2; font-weight:720; letter-spacing:-.035em; }
+.ck-knn h1 code { background:none; padding:0; color:inherit; font-size:.95em; }
+.ck-knn .hint { color:var(--muted); font-size:14px; margin-top:5px; }
+.ck-knn .control-row { display:grid; grid-template-columns:minmax(200px,1fr) auto; gap:10px 18px; align-items:center; margin-top:14px; }
+.ck-knn .k-control { display:flex; align-items:center; gap:10px; min-width:0; }
+.ck-knn .k-control strong { white-space:nowrap; }
+.ck-knn input[type=range] { flex:1; width:100%; min-width:65px; accent-color:var(--accent); cursor:pointer; }
+.ck-knn input[type=number] { width:75px; border:1px solid #b7c8cc; border-radius:6px; padding:7px 8px; background:white; color:var(--ink); font:inherit; }
+.ck-knn input[data-role=k-number] { width:68px; }
+.ck-knn .btns { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+.ck-knn button { color:var(--ink); background:white; border:1px solid #bac9cd; padding:7px 11px; border-radius:7px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
+.ck-knn button:hover { background:#edf7f7; border-color:#7db9be; }
+.ck-knn button:focus-visible,.ck-knn input:focus-visible { outline:3px solid #81d7dc; outline-offset:2px; }
+.ck-knn .new-values { display:flex; flex-wrap:wrap; align-items:center; gap:9px 14px; padding:10px 0 12px; border-bottom:1px solid var(--line); }
+.ck-knn .new-values label { display:flex; align-items:center; gap:6px; }
+.ck-knn .new-values .target-label { font-weight:700; display:flex; align-items:center; gap:7px; }
+.ck-knn .diamond { display:inline-block; width:11px; height:11px; transform:rotate(45deg); background:var(--ink); border:1px solid white; outline:1px solid var(--ink); border-radius:1px; }
+.ck-knn .distance { margin-left:auto; display:flex; align-items:center; gap:7px; font-size:13px; color:var(--muted); }
+.ck-knn .distance select { font:inherit; color:var(--ink); border:1px solid #b7c8cc; border-radius:6px; padding:6px; background:white; max-width:180px; }
+.ck-knn [hidden] { display:none !important; }
+.ck-knn .layout { display:grid; grid-template-columns:minmax(0,1fr) 230px; gap:16px; align-items:center; margin-top:8px; }
+.ck-knn .plot { display:block; width:100%; height:auto; touch-action:none; cursor:crosshair; user-select:none; }
+.ck-knn .plot text { font-family:Arial,Helvetica,sans-serif; fill:var(--ink); }
+.ck-knn .legend { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px 20px; color:var(--muted); font-size:13px; margin-top:2px; }
+.ck-knn .legend span { display:flex; align-items:center; gap:6px; }
+.ck-knn .legend i { width:11px; height:11px; border:1px solid #4b646c; border-radius:50%; display:inline-block; }
+.ck-knn .legend .fail { background:var(--fail); } .ck-knn .legend .pass { background:var(--pass); }
+.ck-knn .legend .boundary { width:17px; height:0; border-radius:0; border:0; border-top:2px dashed var(--gold); }
+.ck-knn .summary { border:1px solid #bfd3d5; border-radius:10px; padding:17px; background:#f4f9f9; text-align:center; }
+.ck-knn .summary .label { font-size:14px; font-weight:650; color:#365e63; }
+.ck-knn .summary .prediction { font-size:44px; line-height:1.16; letter-spacing:-.04em; color:#17636c; font-weight:750; margin-top:4px; }
+.ck-knn .summary .equation { font-size:20px; font-weight:650; margin:3px 0 15px; }
+.ck-knn .stacked { display:flex; height:14px; border-radius:4px; overflow:hidden; background:#e6eeee; border:1px solid #8fa7a9; }
+.ck-knn .stacked .failed { background:var(--fail); } .ck-knn .stacked .passed { background:var(--pass); }
+.ck-knn .counts { display:flex; justify-content:space-between; gap:4px; color:var(--ink); font-size:13px; margin-top:6px; }
+.ck-knn .counts span { display:block; font-weight:650; }
+.ck-knn .summary .all { margin-top:12px; font-size:13px; line-height:1.35; color:#365e63; }
+.ck-knn .foot { font-size:12px; color:var(--muted); text-align:center; margin-top:9px; min-height:18px; }
+@container (max-width:760px) {
+  .ck-knn .layout { grid-template-columns:minmax(0,1fr) 180px; gap:8px; }
+  .ck-knn .summary { padding:11px; }
+  .ck-knn .summary .prediction { font-size:36px; }
+  .ck-knn .control-row { grid-template-columns:1fr; }
+  .ck-knn .btns { justify-content:flex-end; }
+  .ck-knn .distance { margin-left:0; }
+}
+@container (max-width:520px) {
+  .ck-knn .layout { grid-template-columns:1fr; }
+  .ck-knn .summary { max-width:320px; width:100%; justify-self:center; }
+  .ck-knn h1 { font-size:20px; }
+  .ck-knn .legend { gap:5px 11px; font-size:12px; }
+}
+</style>
+</head>
+<body>
+<div class="ck-knn" data-ck-knn data-predictors="auto">
+  <h1>K-nearest neighbors with <code data-role="title">study_hours</code></h1>
+  <p class="hint">Click or drag in the plot to move the new student. Change k to use a smaller or larger group of neighbors.</p>
+  <div class="control-row">
+    <label class="k-control"><strong>Neighbors (k)</strong>
+      <input type="range" min="1" max="400" step="1" value="10" data-role="k" aria-label="Number of nearest neighbors">
+      <input type="number" min="1" max="400" step="1" value="10" data-role="k-number" aria-label="Number of nearest neighbors">
+    </label>
+    <div class="btns"><button type="button" data-role="one">1 neighbor</button><button type="button" data-role="all">All 400</button><button type="button" data-role="reset">Reset</button></div>
+  </div>
+  <div class="new-values">
+    <span class="target-label"><i class="diamond"></i> New student</span>
+    <label>Study hours <input type="number" min="0" max="25" step="0.1" data-role="hours" value="11"></label>
+    <label data-role="gpa-control" hidden>Prior GPA <input type="number" min="1.5" max="4.1" step="0.01" data-role="gpa" value="3.5"></label>
+    <label class="distance" data-role="distance-control" hidden>Measure distance using
+      <select data-role="distance"><option value="scaled">Standardized predictors</option><option value="raw">Original units</option></select>
+    </label>
+  </div>
+  <div class="layout">
+    <div>
+      <svg class="plot" data-role="plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 355" role="img" aria-label="Scatterplot showing the new student and the selected nearest neighbors"></svg>
+      <div class="legend">
+        <span><i class="fail"></i> passed = 0</span><span><i class="pass"></i> passed = 1</span><span><i class="diamond"></i> New student</span><span><i class="boundary"></i> Neighbor boundary</span>
+      </div>
+    </div>
+    <div class="summary" aria-live="polite">
+      <p class="label">Predicted probability of passing</p>
+      <p class="prediction" data-role="prob">.80</p>
+      <p class="equation" data-role="equation">8 / 10</p>
+      <div class="stacked"><div class="failed" data-role="failed-bar"></div><div class="passed" data-role="passed-bar"></div></div>
+      <div class="counts"><div><span data-role="failed-count">2</span> Failed</div><div><span data-role="passed-count">8</span> Passed</div></div>
+      <p class="all" data-role="all-message" hidden>All students are neighbors. This is the empty model.</p>
+    </div>
+  </div>
+  <p class="foot" data-role="foot">Highlighted points are the selected neighbors.</p>
+<script>
+(() => {
+  "use strict";
+  const root = (document.currentScript && document.currentScript.closest("[data-ck-knn]")) ||
+    Array.from(document.querySelectorAll("[data-ck-knn]")).reverse().find(el => !el.dataset.initialized);
+  if (!root || root.dataset.initialized) return;
+  root.dataset.initialized = "true";
+  const DATA = [[4.3,3.25,1],[7.2,2.52,1],[5.1,3.22,1],[9.2,3.02,1],[10.3,3.12,1],[6.8,2.47,0],[9.1,3.47,0],[6.7,2.96,1],[9.9,1.95,1],[7.1,2.87,0],[10.7,2.89,1],[4.5,3.02,0],[4.7,3.45,1],[6.3,2.21,0],[11.0,2.78,1],[6.0,3.34,0],[10.5,2.44,0],[13.4,3.14,1],[12.8,1.96,1],[14.8,2.67,1],[3.4,2.64,0],[5.9,2.88,0],[3.4,4.0,1],[7.6,3.53,0],[2.5,2.26,1],[9.0,1.84,1],[14.8,2.84,1],[13.2,3.27,0],[7.9,2.2,1],[9.7,3.46,1],[16.1,3.0,1],[10.5,3.4,1],[13.0,3.16,1],[4.8,3.12,0],[7.6,3.42,1],[13.3,2.29,1],[10.8,3.81,1],[8.4,2.31,1],[5.1,3.27,0],[12.1,3.01,1],[7.7,3.57,1],[5.9,2.47,0],[13.8,3.04,1],[5.5,2.62,1],[4.9,3.15,0],[4.9,2.35,0],[6.1,2.64,0],[3.3,3.1,0],[8.6,3.29,1],[4.9,2.22,0],[8.7,3.15,1],[6.9,3.5,0],[10.5,3.51,1],[6.2,2.68,0],[18.1,3.46,1],[8.6,3.31,0],[13.7,2.5,1],[6.5,2.72,0],[11.1,2.65,1],[4.6,1.84,0],[9.9,3.08,1],[3.9,3.04,0],[11.1,3.18,1],[12.4,2.3,1],[22.0,2.81,1],[9.6,2.49,1],[8.3,2.34,0],[11.0,3.13,1],[10.4,2.92,1],[6.8,3.12,1],[6.1,2.36,0],[8.8,2.58,1],[8.9,2.52,0],[11.0,2.56,1],[3.6,2.12,0],[11.3,3.24,1],[5.5,2.59,0],[9.0,3.41,1],[11.2,2.1,0],[5.6,2.65,0],[10.8,2.79,1],[7.5,2.66,1],[6.7,2.88,0],[10.7,2.5,1],[5.0,3.08,1],[6.6,2.6,0],[5.4,2.43,0],[5.1,3.06,0],[15.3,2.62,1],[10.1,3.48,1],[5.1,3.21,1],[5.5,3.24,0],[6.5,2.62,0],[16.6,2.88,1],[7.0,2.47,0],[14.9,2.32,1],[7.3,2.88,0],[14.1,2.86,1],[5.0,3.03,0],[7.3,3.41,0],[9.8,2.63,0],[4.3,3.36,1],[7.1,2.83,1],[7.2,4.0,0],[10.5,3.19,0],[6.6,3.3,0],[19.3,2.65,1],[7.2,2.83,1],[11.0,2.32,1],[7.8,2.55,1],[2.6,2.81,0],[6.5,3.1,0],[10.7,3.38,1],[6.9,2.45,1],[13.6,2.29,1],[15.7,3.77,1],[14.6,2.76,1],[6.7,2.86,0],[7.6,2.59,0],[6.0,2.93,0],[4.4,2.52,0],[18.5,2.93,1],[7.3,2.11,0],[4.9,2.54,0],[11.8,2.58,1],[5.6,3.51,0],[9.4,2.72,1],[14.3,2.78,0],[15.8,3.28,0],[15.5,2.27,1],[13.3,3.24,1],[10.0,3.29,1],[6.7,3.69,1],[8.9,2.97,1],[20.2,3.12,1],[8.2,2.87,1],[12.1,2.87,1],[8.0,3.27,0],[15.2,3.62,1],[6.4,3.33,1],[4.8,3.62,0],[8.2,2.43,0],[13.5,2.77,1],[10.1,2.45,1],[6.7,2.83,0],[16.0,2.94,1],[14.4,2.88,1],[15.8,3.65,0],[6.0,2.26,1],[9.2,2.69,0],[5.9,3.14,0],[12.2,3.79,1],[19.1,3.58,1],[2.9,1.81,1],[6.7,2.07,0],[7.7,2.99,1],[8.8,3.06,1],[11.8,3.05,1],[10.7,3.5,1],[12.5,3.11,1],[4.1,3.13,1],[10.2,2.97,1],[5.0,3.5,1],[5.7,2.64,1],[7.9,2.18,1],[7.2,2.87,1],[9.5,1.93,0],[14.6,2.51,1],[6.1,3.23,1],[5.5,3.34,1],[10.8,2.8,1],[15.2,2.99,1],[8.8,3.36,1],[7.1,2.31,0],[4.5,2.97,0],[3.3,3.19,1],[11.5,2.79,0],[5.9,2.83,0],[7.1,3.01,0],[4.4,2.54,0],[5.5,2.11,0],[3.8,3.75,1],[6.3,2.75,0],[8.8,2.88,1],[6.7,2.64,0],[15.1,2.67,1],[15.8,2.79,1],[10.5,2.86,0],[8.2,3.1,1],[14.8,3.48,1],[9.0,3.47,1],[2.7,1.72,1],[4.1,3.46,0],[5.7,2.92,0],[16.6,2.84,1],[6.2,2.57,0],[17.0,2.81,1],[7.0,3.84,0],[5.6,2.67,1],[7.6,2.74,1],[9.9,2.97,1],[10.0,2.34,1],[10.2,3.32,1],[5.8,3.59,0],[8.2,3.12,0],[8.7,2.95,1],[4.1,2.74,0],[4.8,3.88,0],[6.8,3.84,1],[10.1,2.25,1],[16.0,2.56,1],[4.5,2.43,0],[6.3,2.69,0],[8.3,2.65,0],[10.1,2.87,1],[8.0,3.23,0],[12.1,3.2,1],[11.7,2.81,1],[7.5,2.99,1],[11.1,3.27,0],[8.3,3.26,1],[6.1,2.98,1],[4.2,2.54,0],[19.0,2.77,1],[9.9,3.17,1],[10.4,3.38,1],[7.2,2.68,1],[6.9,2.84,0],[10.2,1.81,1],[11.5,2.64,1],[8.6,3.15,0],[9.8,3.79,1],[2.7,3.49,1],[7.7,2.73,1],[13.7,2.72,1],[14.0,3.26,1],[4.6,2.68,1],[7.6,2.47,0],[11.9,3.79,1],[5.8,2.87,0],[9.1,2.56,1],[14.2,3.32,0],[9.5,2.65,1],[1.8,2.7,0],[12.8,3.58,1],[8.8,2.78,0],[17.6,3.41,1],[9.4,3.94,1],[5.8,3.42,1],[12.5,3.33,1],[2.3,2.95,0],[14.8,3.35,1],[8.6,2.01,1],[3.9,3.41,1],[3.4,3.25,1],[6.2,2.25,0],[15.1,3.13,1],[9.4,3.04,1],[11.9,3.37,1],[17.6,3.6,1],[5.3,2.74,1],[7.2,3.28,1],[16.7,2.02,1],[2.4,3.25,0],[14.9,2.56,1],[12.5,2.27,0],[9.0,2.65,1],[9.8,2.68,1],[8.0,2.48,1],[23.1,3.18,1],[18.5,2.65,1],[3.2,2.63,0],[6.5,1.81,1],[11.1,3.43,1],[7.8,2.17,0],[11.3,3.62,1],[9.6,2.6,1],[10.2,3.36,1],[3.7,3.33,0],[7.5,2.94,1],[11.6,2.59,1],[7.0,2.78,1],[7.2,3.71,1],[9.7,3.64,1],[7.1,3.07,1],[6.0,3.41,1],[8.9,3.22,0],[9.2,3.13,1],[13.4,2.22,1],[11.3,2.78,1],[9.6,1.7,1],[23.3,2.62,1],[9.6,2.73,1],[5.0,2.82,1],[3.8,3.01,0],[6.6,3.03,1],[3.8,3.17,1],[5.1,2.62,0],[10.4,2.19,1],[10.3,3.49,0],[8.5,3.6,1],[5.5,2.8,0],[11.9,2.84,0],[5.4,2.93,0],[8.8,3.43,1],[6.5,3.31,1],[16.0,3.16,1],[12.9,3.64,1],[11.2,3.95,1],[4.6,2.67,1],[5.3,3.33,1],[7.9,2.95,1],[4.3,3.32,1],[20.9,3.19,1],[11.7,2.71,0],[14.2,2.54,1],[4.6,2.5,0],[7.0,2.1,0],[15.9,2.5,1],[3.9,2.26,0],[9.0,2.8,0],[5.5,2.71,1],[8.6,3.3,1],[7.2,2.3,1],[10.3,3.85,1],[8.4,3.01,1],[10.5,3.04,0],[4.5,2.64,0],[9.4,2.26,1],[6.7,3.23,0],[7.3,3.18,1],[15.7,3.02,1],[9.3,3.81,1],[8.0,2.99,1],[5.2,3.03,1],[15.5,2.9,0],[6.9,2.77,1],[10.5,3.07,1],[9.6,2.97,1],[9.6,2.68,1],[14.3,2.31,1],[9.2,2.22,1],[5.7,2.41,0],[4.2,2.78,0],[2.4,3.65,1],[9.1,2.76,1],[13.9,2.89,1],[10.4,2.46,1],[6.9,3.56,0],[17.6,2.63,1],[4.8,3.02,0],[5.3,2.18,0],[9.1,2.73,1],[10.7,2.5,1],[6.6,3.26,1],[14.7,2.9,1],[10.7,2.73,0],[12.7,3.42,1],[6.0,3.45,1],[5.0,3.17,0],[9.4,2.0,1],[7.0,2.3,0],[13.3,2.03,1],[8.8,3.34,1],[1.2,2.85,0],[8.7,2.78,1],[9.0,2.98,1],[8.8,3.35,1],[2.7,2.85,0],[7.9,2.79,0],[9.7,2.89,1],[7.1,3.68,1],[15.2,3.23,1],[10.8,2.95,1],[15.5,3.11,1],[15.2,3.4,1],[18.2,3.29,1],[7.4,2.59,0],[12.0,3.43,1],[4.7,2.22,0],[7.2,2.39,1],[11.3,3.09,1],[5.6,3.03,1],[13.8,2.45,1],[10.8,1.72,1],[2.4,2.36,1],[5.1,3.32,1],[9.1,3.36,1],[14.0,3.07,1],[2.6,3.08,0],[16.3,2.85,0],[4.7,2.21,0],[9.7,2.14,0],[8.1,2.78,0],[10.6,3.46,1],[7.5,2.29,1],[10.6,1.96,0],[10.0,3.1,1],[11.5,2.26,0],[4.3,2.88,0]];
+  const n=DATA.length;
+  const byRole = name => root.querySelector('[data-role="'+name+'"]');
+  const q = new URLSearchParams(location.search);
+  const mode = root.dataset.predictors === "2" || (root.dataset.predictors === "auto" && q.get("predictors") === "2") ? 2 : 1;
+  const isTwo = mode === 2;
+  const mean = a => a.reduce((s,v)=>s+v,0)/a.length;
+  const sd = a => { const m=mean(a); return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1)); };
+  const sx=sd(DATA.map(d=>d[0])), sy=sd(DATA.map(d=>d[1]));
+  const defaultState = isTwo ? {hours:7,gpa:3.5,k:25,scaled:true} : {hours:11,gpa:3.5,k:10,scaled:true};
+  const state = {...defaultState};
+  const el = {k:byRole("k"), kn:byRole("k-number"), hours:byRole("hours"),gpa:byRole("gpa"), distance:byRole("distance"), plot:byRole("plot")};
+  const ink="#30363B", line="#d8e1e4", grid="#e4ebed", pass="#00CADB", fail="#FF8093", gold="#926514";
+  const W=720,H=355,L=65,R=702,T=22,B=302, pw=R-L,ph=B-T;
+  const X=h=>L+h/25*pw;
+  const Y=g=>B-(g-1.5)/2.6*ph;
+  const rowY=p=>p ? T+60 : B-60;
+  const jitter=i=>((i*83)%67-33)*.80;
+  const clamp=(a,x,b)=>Math.min(b,Math.max(a,x));
+  const round=(x,d)=>Math.round(x*10**d)/10**d;
+  const probText=p=>p.toFixed(2).replace(/^0\./,".");
+  byRole("title").textContent=isTwo?"study_hours and prior_gpa":"study_hours";
+  byRole("gpa-control").hidden=!isTwo;
+  byRole("distance-control").hidden=!isTwo;
+  el.plot.setAttribute("aria-label",isTwo?"Study hours by prior GPA scatterplot, with selected nearest neighbors highlighted":"Study hours by binary passing outcome, with selected nearest neighbors highlighted");
+  const ns="http://www.w3.org/2000/svg";
+  const mk=(tag, attrs={}, content) => {const node=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));if(content!==undefined)node.textContent=content;return node;};
+  const svg=el.plot;
+  // Distances use the same SDs and rounded squared-distance tie rule as the R helper.
+  function neighborhood() {
+    const a=DATA.map(([h,g,p],i)=> {
+      const dx=(h-state.hours)/(state.scaled?sx:1);
+      const dy=isTwo?(g-state.gpa)/(state.scaled?sy:1):0;
+      const d=dx*dx+dy*dy;
+      return {i,h,g,p,d,key:round(d,12)};
+    }).sort((u,v)=>u.key-v.key||u.i-v.i);
+    const selected=a.slice(0,state.k);
+    return {selected, radius:Math.sqrt(selected[selected.length-1].d),
+      ties:state.k<n && a[state.k].key===selected[selected.length-1].key};
+  }
+  // Unique clip IDs are needed when two demos are inserted in the same notebook.
+  const clipId="ck-knn-clip-"+Math.random().toString(36).slice(2);
+  const defs=mk("defs"), clip=mk("clipPath",{id:clipId});
+  clip.append(mk("rect",{x:L,y:T,width:pw,height:ph}));defs.append(clip);
+  function draw() {
+    const {selected,radius,ties}=neighborhood();
+    const chosen=new Set(selected.map(d=>d.i)), passes=selected.reduce((s,d)=>s+d.p,0);
+    const p=passes/state.k;
+    const f=state.k-passes;
+    el.k.value=String(state.k); el.kn.value=String(state.k);
+    el.hours.value=state.hours.toFixed(1); el.gpa.value=state.gpa.toFixed(2);
+    el.distance.value=state.scaled?"scaled":"raw";
+    byRole("prob").textContent=probText(p); byRole("equation").textContent=passes+" / "+state.k;
+    byRole("passed-count").textContent=String(passes); byRole("failed-count").textContent=String(f);
+    byRole("passed-bar").style.width=(p*100)+"%"; byRole("failed-bar").style.width=((1-p)*100)+"%";
+    byRole("all-message").hidden=state.k!==n;
+    byRole("foot").textContent=state.k===n?"The prediction is the overall proportion who passed, no matter where the new student is.":ties?"Highlighted points are the neighbors. At equal distances, earlier rows in the dataset are selected first.":(isTwo && state.scaled?"Distances use standard-deviation units; the ellipse is a circle on standardized axes.":"Highlighted points are the selected neighbors.");
+    svg.replaceChildren(defs);
+    const add=(tag,a,t)=>{let o=mk(tag,a,t);svg.append(o);return o;};
+    add("rect",{x:L,y:T,width:pw,height:ph,fill:"#fbfdfd"});
+    const pg=mk("g",{"clip-path":"url(#"+clipId+")"}); svg.append(pg);
+    const plotAdd=(tag,a,t)=>{let o=mk(tag,a,t);pg.append(o);return o;};
+    const atX=X(state.hours), atY=isTwo?Y(state.gpa):(T+B)/2;
+    const rawRx=radius*(state.scaled?sx:1)*pw/25,rawRy=radius*(state.scaled?sy:1)*ph/2.6;
+    if(state.k===n) {
+      plotAdd("rect",{x:L,y:T,width:pw,height:ph,fill:"#e1f2e7",opacity:.72});
+    } else if(isTwo) {
+      plotAdd("ellipse",{cx:atX,cy:atY,rx:Math.max(.7,rawRx),ry:Math.max(.7,rawRy),fill:"#fff0bb",opacity:.75});
+    } else {
+      plotAdd("rect",{x:atX-Math.max(.4,rawRx),y:T,width:Math.max(.8,rawRx*2),height:ph,fill:"#fff0bb",opacity:.78});
+    }
+    for(let h=0;h<=25;h+=5) plotAdd("line",{x1:X(h),x2:X(h),y1:T,y2:B,stroke:grid,"stroke-width":1});
+    if(isTwo) {
+      for(let g=1.5;g<=4;g+=.5) plotAdd("line",{x1:L,x2:R,y1:Y(g),y2:Y(g),stroke:grid,"stroke-width":1});
+    } else {
+      for(let p of [0,1]) plotAdd("line",{x1:L,x2:R,y1:rowY(p),y2:rowY(p),stroke:"#cddbdd","stroke-dasharray":"3 4"});
+    }
+    function point(d,i,active) {
+      const [h,g,p]=d;
+      const o=plotAdd("circle",{cx:X(h),cy:isTwo?Y(g):rowY(p)+jitter(i),r:active?4.1:3.25,fill:p?pass:fail,"fill-opacity":active?.93:.25,stroke:active?ink:"#657b7f","stroke-opacity":active?.8:.20,"stroke-width":active?.95:.5,"data-neighbor":active?"yes":"no"});
+      if(active) o.append(mk("title",{},"Study hours: "+h+(isTwo?", prior GPA: "+g:"")+", passed = "+p));
+    }
+    DATA.forEach((d,i)=>{if(!chosen.has(i))point(d,i,false);});
+    DATA.forEach((d,i)=>{if(chosen.has(i))point(d,i,true);});
+    if(state.k!==n) {
+      if(isTwo) plotAdd("ellipse",{cx:atX,cy:atY,rx:Math.max(.7,rawRx),ry:Math.max(.7,rawRy),fill:"none",stroke:gold,"stroke-width":2,"stroke-dasharray":"6 4"});
+      else for(let sign of [-1,1]) plotAdd("line",{x1:atX+sign*rawRx,x2:atX+sign*rawRx,y1:T,y2:B,stroke:gold,"stroke-width":2,"stroke-dasharray":"5 4"});
+    }
+    if(!isTwo) plotAdd("line",{x1:atX,x2:atX,y1:T,y2:B,stroke:ink,"stroke-width":1,opacity:.55,"stroke-dasharray":"2 4"});
+    plotAdd("path",{d:"M "+atX+" "+(atY-8)+" L "+(atX+8)+" "+atY+" L "+atX+" "+(atY+8)+" L "+(atX-8)+" "+atY+" Z",fill:ink,stroke:"white","stroke-width":1.8,"data-new-student":"true"});
+    add("rect",{x:L,y:T,width:pw,height:ph,stroke:"#9badb2",fill:"none","stroke-width":1});
+    for(let h=0;h<=25;h+=5) {
+      add("line",{x1:X(h),x2:X(h),y1:B,y2:B+5,stroke:"#9badb2"});
+      add("text",{x:X(h),y:B+21,"text-anchor":"middle","font-size":13},h);
+    }
+    if(isTwo) {
+      for(let g=1.5;g<=4;g+=.5) {
+        add("line",{x1:L-5,x2:L,y1:Y(g),y2:Y(g),stroke:"#9badb2"});
+        add("text",{x:L-10,y:Y(g)+4,"text-anchor":"end","font-size":13},g.toFixed(1));
+      }
+    } else {
+      add("text",{x:L-10,y:rowY(1)+5,"text-anchor":"end","font-size":14},1);
+      add("text",{x:L-10,y:rowY(0)+5,"text-anchor":"end","font-size":14},0);
+    }
+    add("text",{x:(L+R)/2,y:H-6,"text-anchor":"middle","font-size":15,"font-weight":600},"Study hours");
+    add("text",{x:18,y:(T+B)/2,transform:"rotate(-90 18 "+(T+B)/2+")","text-anchor":"middle","font-size":15,"font-weight":600},isTwo?"Prior GPA":"passed");
+  }
+  function updateK(value) {
+    const num=Number(value); if(value===""||!Number.isFinite(num)) return;
+    state.k=clamp(1,Math.round(num),n); draw();
+  }
+  el.k.addEventListener("input",e=>updateK(e.target.value));
+  el.kn.addEventListener("change",e=>updateK(e.target.value));
+  el.kn.addEventListener("keydown",e=>{if(e.key==="Enter")updateK(e.target.value);});
+  el.hours.addEventListener("change",e=>{let v=Number(e.target.value);if(e.target.value!==""&&Number.isFinite(v))state.hours=round(clamp(0,v,25),1);draw();});
+  el.gpa.addEventListener("change",e=>{let v=Number(e.target.value);if(e.target.value!==""&&Number.isFinite(v))state.gpa=round(clamp(1.5,v,4.1),2);draw();});
+  el.distance.addEventListener("change",e=>{state.scaled=e.target.value==="scaled";draw();});
+  byRole("one").addEventListener("click",()=>updateK(1));
+  byRole("all").addEventListener("click",()=>updateK(n));
+  byRole("reset").addEventListener("click",()=>{Object.assign(state,defaultState);draw();});
+  function coords(e){const point=svg.createSVGPoint();point.x=e.clientX;point.y=e.clientY;return point.matrixTransform(svg.getScreenCTM().inverse());}
+  function move(e){const p=coords(e);state.hours=round(clamp(0,(p.x-L)/pw*25,25),1);if(isTwo)state.gpa=round(clamp(1.5,1.5+(B-p.y)/ph*2.6,4.1),2);draw();}
+  let dragging=false;
+  svg.addEventListener("pointerdown",e=>{const p=coords(e);if(p.x<L||p.x>R||p.y<T||p.y>B)return;e.preventDefault();dragging=true;svg.setPointerCapture(e.pointerId);move(e);});
+  svg.addEventListener("pointermove",e=>{if(dragging)move(e);});
+  svg.addEventListener("pointerup",()=>{dragging=false;});
+  svg.addEventListener("pointercancel",()=>{dragging=false;});
+  svg.addEventListener("lostpointercapture",()=>{dragging=false;});
+  draw();
+})();
+</script>
+</div>
+</body>
+</html>
