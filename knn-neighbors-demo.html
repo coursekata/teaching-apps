@@ -74,10 +74,18 @@
 .ck-knn .distance { margin-left:auto; display:flex; align-items:center; gap:7px; font-size:13px; color:var(--muted); }
 .ck-knn .distance select { font:inherit; color:var(--ink); border:1px solid #b7c8cc; border-radius:6px; padding:6px; background:white; max-width:180px; }
 .ck-knn [hidden] { display:none !important; }
-.ck-knn .layout { display:grid; grid-template-columns:minmax(0,1fr) 230px; gap:16px; align-items:start; margin-top:8px; }
+.ck-knn .layout {
+  --summary-width:230px; --layout-gap:16px;
+  display:grid; grid-template-columns:minmax(0,1fr) var(--summary-width);
+  gap:var(--layout-gap); align-items:start; margin-top:8px;
+  container-type:inline-size;
+}
+/* The SVG plot frame runs from y=22 to y=302 in its 720-unit viewBox.
+   Size the tile from the plot column width so alignment works in notebooks too. */
 .ck-knn .layout > .summary {
-  margin-top:var(--plot-top,0px); height:var(--plot-height,auto);
-  display:flex; flex-direction:column; justify-content:center;
+  margin-top:calc((100cqw - var(--summary-width) - var(--layout-gap)) * 22 / 720);
+  height:calc((100cqw - var(--summary-width) - var(--layout-gap)) * 280 / 720);
+  min-height:0; display:flex; flex-direction:column; justify-content:center;
 }
 .ck-knn .plot { display:block; width:100%; height:auto; touch-action:none; cursor:crosshair; user-select:none; }
 .ck-knn .plot text { font-family:Arial,Helvetica,sans-serif; fill:var(--ink); }
@@ -97,7 +105,7 @@
 .ck-knn .summary .all { margin-top:12px; font-size:13px; line-height:1.35; color:#365e63; }
 .ck-knn .foot { font-size:12px; color:var(--muted); text-align:center; margin-top:9px; min-height:18px; }
 @container (max-width:760px) {
-  .ck-knn .layout { grid-template-columns:minmax(0,1fr) 180px; gap:8px; }
+  .ck-knn .layout { --summary-width:180px; --layout-gap:8px; }
   .ck-knn .summary { padding:11px; }
   .ck-knn .summary .prediction { font-size:36px; }
   .ck-knn .control-row { grid-template-columns:1fr; }
@@ -612,22 +620,7 @@
   svg.addEventListener("lostpointercapture",()=>{dragging=false;});
   draw();
 
-  // Match the summary to the plot frame, excluding axes and the legend.
-  const layout=svg.closest(".layout");
-  function alignSummary() {
-    const bounds=svg.getBoundingClientRect(), grid=layout.getBoundingClientRect();
-    if(!bounds.width) return;
-    const scale=bounds.width/W;
-    layout.style.setProperty("--plot-top",(bounds.top-grid.top+T*scale)+"px");
-    layout.style.setProperty("--plot-height",(ph*scale)+"px");
-  }
-  if(typeof ResizeObserver==="function") {
-    const observer=new ResizeObserver(alignSummary);
-    observer.observe(svg);
-  } else {
-    window.addEventListener("resize",alignSummary);
-  }
-  alignSummary();
+
 })();
 </script>
 </div>
