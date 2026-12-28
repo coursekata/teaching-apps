@@ -74,7 +74,11 @@
 .ck-knn .distance { margin-left:auto; display:flex; align-items:center; gap:7px; font-size:13px; color:var(--muted); }
 .ck-knn .distance select { font:inherit; color:var(--ink); border:1px solid #b7c8cc; border-radius:6px; padding:6px; background:white; max-width:180px; }
 .ck-knn [hidden] { display:none !important; }
-.ck-knn .layout { display:grid; grid-template-columns:minmax(0,1fr) 230px; gap:16px; align-items:center; margin-top:8px; }
+.ck-knn .layout { display:grid; grid-template-columns:minmax(0,1fr) 230px; gap:16px; align-items:start; margin-top:8px; }
+.ck-knn .layout > .summary {
+  margin-top:var(--plot-top,0px); height:var(--plot-height,auto);
+  display:flex; flex-direction:column; justify-content:center;
+}
 .ck-knn .plot { display:block; width:100%; height:auto; touch-action:none; cursor:crosshair; user-select:none; }
 .ck-knn .plot text { font-family:Arial,Helvetica,sans-serif; fill:var(--ink); }
 .ck-knn .legend { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px 20px; color:var(--muted); font-size:13px; margin-top:2px; }
@@ -100,9 +104,18 @@
   .ck-knn .btns { justify-content:flex-end; }
   .ck-knn .distance { margin-left:0; }
 }
+@container (max-width:900px) {
+  .ck-knn .layout > .summary { padding:9px; }
+  .ck-knn .layout > .summary .prediction { font-size:36px; }
+  .ck-knn .layout > .summary .equation { margin:2px 0 8px; font-size:17px; }
+}
+@container (max-width:650px) {
+  .ck-knn .layout { grid-template-columns:1fr; }
+  .ck-knn .layout > .summary { max-width:320px; width:100%; justify-self:center; margin-top:0; height:auto; padding:12px; }
+}
 @container (max-width:520px) {
   .ck-knn .layout { grid-template-columns:1fr; }
-  .ck-knn .summary { max-width:320px; width:100%; justify-self:center; }
+  .ck-knn .layout > .summary { max-width:320px; width:100%; justify-self:center; margin-top:0; height:auto; }
   .ck-knn h1 { font-size:20px; }
   .ck-knn .legend { gap:5px 11px; font-size:12px; }
 }
@@ -598,6 +611,23 @@
   svg.addEventListener("pointercancel",()=>{dragging=false;});
   svg.addEventListener("lostpointercapture",()=>{dragging=false;});
   draw();
+
+  // Match the summary to the plot frame, excluding axes and the legend.
+  const layout=svg.closest(".layout");
+  function alignSummary() {
+    const bounds=svg.getBoundingClientRect(), grid=layout.getBoundingClientRect();
+    if(!bounds.width) return;
+    const scale=bounds.width/W;
+    layout.style.setProperty("--plot-top",(bounds.top-grid.top+T*scale)+"px");
+    layout.style.setProperty("--plot-height",(ph*scale)+"px");
+  }
+  if(typeof ResizeObserver==="function") {
+    const observer=new ResizeObserver(alignSummary);
+    observer.observe(svg);
+  } else {
+    window.addEventListener("resize",alignSummary);
+  }
+  alignSummary();
 })();
 </script>
 </div>
