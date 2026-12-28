@@ -19,18 +19,21 @@
   through to JavaScript in inline notebook output. Explicit root attributes take
   precedence. The scripts/styles are scoped so multiple copies can coexist.
 
-  Click or drag inside the plot to position the new student. You can also edit
-  the predictor values. Move the slider or type a number to change k. With two
-  predictors you can compare distances based on original units and on
-  standardized predictors (the default). All observations are drawn from the
+  In the one-predictor demo, click or drag inside the plot to position the new
+  student. In the two-predictor demo, drag either labeled diamond (A or B) or
+  edit each student’s values in the prediction boxes. The distance selector
+  also changes the displayed axes; standardized axes use identical physical
+  scales (one SD has the same length on both axes), so neighborhoods are
+  circles. The original-unit view keeps the raw axes and shows ellipses because
+  the axes have different physical scales. Move the shared slider to change k. All observations are drawn from the
   canonical 400-row college_success dataset in the notebooks repository.
   The new student is not included in the reference dataset. Exactly k rows
   are selected; ties at the boundary are resolved in original data row order.
   All neighbors are equally weighted and predictions are proportions of
   passed=1. Jitter in the 1-D plot changes only the vertical display position;
   the outcome is still binary, and only study_hours enter the distance.
-  The ellipse in original predictor units represents a circle after
-  standardization by the reference sample's standard deviations.
+  Student A and B can share neighbors; the count is displayed above the plot.
+  All numeric inputs use original predictor units, even when the axes show SDs.
 
   No external JavaScript or data file is needed. Reset restores the initial
   example. This file is intended for both desktop browsers and inline notebooks.
@@ -103,12 +106,51 @@
   .ck-knn h1 { font-size:20px; }
   .ck-knn .legend { gap:5px 11px; font-size:12px; }
 }
+/* Two-student comparison; the original one-predictor layout is unchanged. */
+.ck-knn .two-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:9px 16px; margin-top:12px; padding:9px 0 11px; border-bottom:1px solid var(--line); }
+.ck-knn .two-toolbar label { display:flex; align-items:center; gap:10px; font-size:14px; font-weight:600; }
+.ck-knn .two-toolbar select { font:inherit; font-weight:400; color:var(--ink); border:1px solid #b7c8cc; border-radius:6px; padding:7px; background:white; }
+.ck-knn .shared-count { font-size:13px; font-weight:650; color:var(--muted); }
+.ck-knn .two-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(230px,278px); gap:12px; align-items:center; margin-top:5px; }
+.ck-knn .two-plot { width:100%; max-width:650px; margin:0 auto; cursor:default; }
+.ck-knn .two-legend { gap:6px 14px; }
+.ck-knn .two-legend i.a-line,.ck-knn .two-legend i.b-line { width:18px; height:0; border:0; border-radius:0; border-top:2px solid #926514; }
+.ck-knn .two-legend i.b-line { border-top:2px dashed #6c54a0; }
+.ck-knn .two-legend i.shared-dot { border:1.5px solid #926514; outline:1.5px solid #6c54a0; background:white; width:9px; height:9px; margin:0 2px; }
+.ck-knn .two-cards { display:grid; gap:10px; margin:6px 0; }
+.ck-knn .student-card { --student:#926514; --card-bg:#fffaf0; --card-line:#ddc9a1; border:1px solid var(--card-line); border-radius:10px; background:var(--card-bg); padding:12px 14px; }
+.ck-knn .student-b { --student:#6c54a0; --card-bg:#f8f5fc; --card-line:#d7cbe8; }
+.ck-knn .student-title { display:flex; align-items:center; justify-content:center; gap:9px; font-size:17px; font-weight:700; color:var(--student) !important; margin-bottom:9px !important; }
+.ck-knn .student-diamond { display:block; width:10px; height:10px; transform:rotate(45deg); border:1px solid white; background:var(--student); outline:1px solid var(--student); border-radius:1px; }
+.ck-knn .student-inputs { display:grid; grid-template-columns:1fr 1fr; gap:7px; padding-bottom:10px; border-bottom:1px solid var(--card-line); margin-bottom:8px; }
+.ck-knn .student-inputs label { display:flex; align-items:center; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); }
+.ck-knn .student-inputs input { width:100%; max-width:90px; text-align:center; font-size:14px; padding:5px 4px; }
+.ck-knn .p-label { font-size:12px; color:var(--muted) !important; text-align:center; }
+.ck-knn .pred-row { display:flex; align-items:baseline; justify-content:center; gap:12px; margin:3px 0 9px; }
+.ck-knn .pred-row .prediction { font-size:37px; font-weight:750; line-height:1.1; color:var(--student); letter-spacing:-.035em; }
+.ck-knn .pred-row .equation { font-size:16px; font-weight:650; color:var(--ink); }
+.ck-knn .student-card .counts { font-size:12px; text-align:center; }
+@container (max-width:760px) {
+  .ck-knn .two-layout { grid-template-columns:minmax(0,1fr) minmax(178px,224px); gap:7px; }
+  .ck-knn .student-card { padding:9px; }
+  .ck-knn .pred-row .prediction { font-size:31px; }
+}
+@container (max-width:570px) {
+  .ck-knn .two-layout { grid-template-columns:1fr; }
+  .ck-knn .two-cards { grid-template-columns:1fr 1fr; gap:7px; }
+  .ck-knn .two-toolbar { justify-content:center; }
+  .ck-knn .two-toolbar label { flex-wrap:wrap; justify-content:center; }
+  .ck-knn .student-title { font-size:15px; }
+  .ck-knn .student-card { padding:9px; }
+  .ck-knn .pred-row { gap:6px; }
+}
+
 </style>
 </head>
 <body>
 <div class="ck-knn" data-ck-knn data-predictors="auto">
   <h1>K-nearest neighbors with <code data-role="title">study_hours</code></h1>
-  <p class="hint">Click or drag in the plot to move the new student. Change k to use a smaller or larger group of neighbors.</p>
+  <p class="hint" data-role="hint">Click or drag in the plot to move the new student. Change k to use a smaller or larger group of neighbors.</p>
   <div class="control-row">
     <label class="k-control"><strong>Neighbors (k)</strong>
       <input type="range" min="1" max="400" step="1" value="10" data-role="k" aria-label="Number of nearest neighbors">
@@ -116,6 +158,7 @@
     </label>
     <div class="btns"><button type="button" data-role="one">1 neighbor</button><button type="button" data-role="all">All 400</button><button type="button" data-role="reset">Reset</button></div>
   </div>
+  <div data-role="one-view">
   <div class="new-values">
     <span class="target-label"><i class="diamond"></i> New student</span>
     <label>Study hours <input type="number" min="0" max="25" step="0.1" data-role="hours" value="11"></label>
@@ -141,6 +184,58 @@
     </div>
   </div>
   <p class="foot" data-role="foot">Highlighted points are the selected neighbors.</p>
+  </div>
+  <div data-role="two-view" hidden class="ck-knn-two">
+    <div class="two-toolbar">
+      <label>Distance and axes
+        <select data-role="two-distance" aria-label="Measure distance and display axes in">
+          <option value="scaled">Standardized predictors</option>
+          <option value="raw">Original units</option>
+        </select>
+      </label>
+      <span class="shared-count" data-role="shared-count" aria-live="polite"></span>
+    </div>
+    <div class="two-layout">
+      <div class="two-plot-wrap">
+        <svg class="plot two-plot" data-role="two-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610 519" role="img" aria-label="Two-predictor scatterplot with Student A and Student B"></svg>
+        <div class="legend two-legend">
+          <span><i class="fail"></i> passed = 0</span><span><i class="pass"></i> passed = 1</span>
+          <span><i class="a-line"></i> A's neighbors</span><span><i class="b-line"></i> B's neighbors</span>
+          <span><i class="shared-dot"></i> Both</span>
+        </div>
+      </div>
+      <div class="two-cards">
+        <div class="student-card student-a">
+          <p class="student-title"><i class="student-diamond"></i> Student A</p>
+          <div class="student-inputs">
+            <label>Study hours <input type="number" min="0" max="25" step="0.1" data-role="a-hours" value="7" aria-label="Student A study hours"></label>
+            <label>Prior GPA <input type="number" min="1.5" max="4.1" step="0.01" data-role="a-gpa" value="3.5" aria-label="Student A prior GPA"></label>
+          </div>
+          <div aria-live="polite">
+            <p class="p-label">Predicted probability of passing</p>
+            <div class="pred-row"><p class="prediction" data-role="a-prob">.68</p><p class="equation" data-role="a-equation">17 / 25</p></div>
+            <div class="stacked"><div class="failed" data-role="a-failed-bar"></div><div class="passed" data-role="a-passed-bar"></div></div>
+            <div class="counts"><div><span data-role="a-failed-count">8</span> Failed</div><div><span data-role="a-passed-count">17</span> Passed</div></div>
+          </div>
+        </div>
+        <div class="student-card student-b">
+          <p class="student-title"><i class="student-diamond"></i> Student B</p>
+          <div class="student-inputs">
+            <label>Study hours <input type="number" min="0" max="25" step="0.1" data-role="b-hours" value="7" aria-label="Student B study hours"></label>
+            <label>Prior GPA <input type="number" min="1.5" max="4.1" step="0.01" data-role="b-gpa" value="2.2" aria-label="Student B prior GPA"></label>
+          </div>
+          <div aria-live="polite">
+            <p class="p-label">Predicted probability of passing</p>
+            <div class="pred-row"><p class="prediction" data-role="b-prob">.40</p><p class="equation" data-role="b-equation">10 / 25</p></div>
+            <div class="stacked"><div class="failed" data-role="b-failed-bar"></div><div class="passed" data-role="b-passed-bar"></div></div>
+            <div class="counts"><div><span data-role="b-failed-count">15</span> Failed</div><div><span data-role="b-passed-count">10</span> Passed</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="foot" data-role="two-foot"></p>
+  </div>
+
 <script>
 (() => {
   "use strict";
@@ -157,6 +252,185 @@
   const mean = a => a.reduce((s,v)=>s+v,0)/a.length;
   const sd = a => { const m=mean(a); return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1)); };
   const sx=sd(DATA.map(d=>d[0])), sy=sd(DATA.map(d=>d[1]));
+  // Two-predictor comparison. Distances and the plotted coordinate system
+  // change together. Keep the students' editable values in original units.
+  function initTwo() {
+    const nx=mean(DATA.map(d=>d[0])), ny=mean(DATA.map(d=>d[1]));
+    const names=["a","b"];
+    const colors={a:"#926514",b:"#6c54a0"};
+    const fills={a:"#f7e5b5",b:"#e5dbf5"};
+    const original={a:{hours:7,gpa:3.5},b:{hours:7,gpa:2.2}};
+    const state={k:25,scaled:true,a:{...original.a},b:{...original.b}};
+    const svg=byRole("two-plot"), distance=byRole("two-distance"), slider=byRole("k"), number=byRole("k-number");
+    const ink="#30363B", border="#9badb2", grid="#e4ebed", pass="#00CADB", fail="#FF8093";
+    const ns="http://www.w3.org/2000/svg";
+    // 6.5 standardized units horizontally, 6 vertically; exactly 72 px
+    // per standardized unit on BOTH axes. Raw mode uses the same plot frame.
+    const W=610,H=519,L=76,T=22,unit=72,R=L+6.5*unit,B=T+6*unit,pw=R-L,ph=B-T;
+    const clamp=(a,x,b)=>Math.min(b,Math.max(a,x));
+    const round=(x,d)=>Math.round(x*10**d)/10**d;
+    const probText=p=>p.toFixed(2).replace(/^0\./,".");
+    const mk=(tag,attrs={},content)=>{
+      const node=document.createElementNS(ns,tag);
+      for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));
+      if(content!==undefined)node.textContent=content;
+      return node;
+    };
+    const scaleX=()=>state.scaled?[-2.5,4]:[0,25];
+    const scaleY=()=>state.scaled?[-3,3]:[1.5,4.1];
+    const tx=h=>state.scaled?(h-nx)/sx:h;
+    const ty=g=>state.scaled?(g-ny)/sy:g;
+    const Xval=v=>{const [lo,hi]=scaleX();return L+(v-lo)/(hi-lo)*pw;};
+    const Yval=v=>{const [lo,hi]=scaleY();return B-(v-lo)/(hi-lo)*ph;};
+    const X=h=>Xval(tx(h)),Y=g=>Yval(ty(g));
+    const rawX=x=>{const [lo,hi]=scaleX();const v=lo+(x-L)/pw*(hi-lo);return state.scaled?v*sx+nx:v;};
+    const rawY=y=>{const [lo,hi]=scaleY();const v=lo+(B-y)/ph*(hi-lo);return state.scaled?v*sy+ny:v;};
+    byRole("one-view").hidden=true;
+    byRole("two-view").hidden=false;
+    byRole("title").textContent="study_hours and prior_gpa";
+    byRole("hint").textContent="Drag either diamond, or edit its study hours and GPA. Change k for both students, and compare their predictions.";
+    svg.setAttribute("viewBox", "0 0 "+W+" "+H);
+    const clipId="ck-knn-two-"+Math.random().toString(36).slice(2);
+    const defs=mk("defs"),clip=mk("clipPath",{id:clipId});
+    clip.append(mk("rect",{x:L,y:T,width:pw,height:ph}));defs.append(clip);
+
+    function neighborhood(id) {
+      const student=state[id];
+      const sorted=DATA.map(([h,g,p],i)=>{
+        const dx=(h-student.hours)/(state.scaled?sx:1),dy=(g-student.gpa)/(state.scaled?sy:1);
+        const d=dx*dx+dy*dy;
+        return {i,p,d,key:round(d,12)};
+      }).sort((u,v)=>u.key-v.key||u.i-v.i);
+      const selected=sorted.slice(0,state.k);
+      const passed=selected.reduce((s,v)=>s+v.p,0);
+      return {selected,chosen:new Set(selected.map(d=>d.i)),passed,p:passed/state.k,
+        radius:Math.sqrt(selected.at(-1).d),ties:state.k<n&&sorted[state.k].key===selected.at(-1).key};
+    }
+
+    function updateCard(id,g) {
+      const s=state[id];
+      byRole(id+"-hours").value=s.hours.toFixed(1);
+      byRole(id+"-gpa").value=s.gpa.toFixed(2);
+      byRole(id+"-prob").textContent=probText(g.p);
+      byRole(id+"-equation").textContent=g.passed+" / "+state.k;
+      byRole(id+"-passed-count").textContent=String(g.passed);
+      byRole(id+"-failed-count").textContent=String(state.k-g.passed);
+      byRole(id+"-passed-bar").style.width=(g.p*100)+"%";
+      byRole(id+"-failed-bar").style.width=((1-g.p)*100)+"%";
+    }
+
+    function draw() {
+      const groups={a:neighborhood("a"),b:neighborhood("b")};
+      const shared=[...groups.a.chosen].filter(i=>groups.b.chosen.has(i)).length;
+      slider.value=number.value=String(state.k);distance.value=state.scaled?"scaled":"raw";
+      names.forEach(id=>updateCard(id,groups[id]));
+      byRole("shared-count").textContent=shared===1?"1 student in both groups":shared+" students in both groups";
+      byRole("two-foot").textContent=state.k===n?"All 400 students are neighbors for both new students, so both predictions are the empty model.":
+        (groups.a.ties||groups.b.ties?"At equal distances, earlier rows in the reference data are selected first. ":"")+
+        (state.scaled?"Both axes are in standard deviation units. A distance of 1 SD has the same length on each axis.":"Original units are shown. The axes have different scales, so equal raw-unit distances appear stretched.");
+      svg.setAttribute("aria-label","Two-predictor scatterplot in "+(state.scaled?"standardized":"original")+" units. Student A: "+groups.a.passed+" of "+state.k+" passed. Student B: "+groups.b.passed+" of "+state.k+" passed. "+shared+" shared neighbors.");
+      svg.replaceChildren(defs);
+      const add=(tag,a,t)=>{const o=mk(tag,a,t);svg.append(o);return o;};
+      add("rect",{x:L,y:T,width:pw,height:ph,fill:"#fbfdfd"});
+      const pg=mk("g",{"clip-path":"url(#"+clipId+")"});svg.append(pg);
+      const plotAdd=(tag,a,t)=>{const o=mk(tag,a,t);pg.append(o);return o;};
+
+      function boundary(id,outline) {
+        const u=groups[id],cx=X(state[id].hours),cy=Y(state[id].gpa);
+        const rx=Math.max(.7,state.scaled?u.radius*unit:u.radius*pw/25);
+        const ry=Math.max(.7,state.scaled?u.radius*unit:u.radius*ph/2.6);
+        const style=outline?{fill:"none",stroke:colors[id],"stroke-width":2.5,"stroke-dasharray":id==="b"?"7 4":"none"}:
+          {fill:fills[id],"fill-opacity":.48,stroke:"none"};
+        return plotAdd(state.scaled?"circle":"ellipse",state.scaled?
+          {cx,cy,r:rx,"data-boundary":id,...style}:{cx,cy,rx,ry,"data-boundary":id,...style});
+      }
+
+      if(state.k===n)plotAdd("rect",{x:L,y:T,width:pw,height:ph,fill:"#e1f2e7",opacity:.72});
+      else names.forEach(id=>boundary(id,false));
+      const xticks=state.scaled?[-2,-1,0,1,2,3,4]:[0,5,10,15,20,25];
+      const yticks=state.scaled?[-3,-2,-1,0,1,2,3]:[1.5,2,2.5,3,3.5,4];
+      for(const v of xticks)plotAdd("line",{x1:Xval(v),x2:Xval(v),y1:T,y2:B,stroke:state.scaled&&v===0?"#b8c8cd":grid,"stroke-width":state.scaled&&v===0?1.6:1});
+      for(const v of yticks)plotAdd("line",{x1:L,x2:R,y1:Yval(v),y2:Yval(v),stroke:state.scaled&&v===0?"#b8c8cd":grid,"stroke-width":state.scaled&&v===0?1.6:1});
+
+      function membership(i){return (groups.a.chosen.has(i)?"a":"")+(groups.b.chosen.has(i)?"b":"");}
+      function point(d,i,member) {
+        const [h,g,p]=d,cx=X(h),cy=Y(g),active=member!=="";
+        const stroke=member==="a"||member==="ab"?colors.a:member==="b"?colors.b:"#657b7f";
+        if(member==="ab"&&state.k!==n)plotAdd("circle",{cx,cy,r:5.8,fill:"none",stroke:colors.b,"stroke-width":1.2});
+        const selectedStroke=state.k===n?ink:stroke;
+        const o=plotAdd("circle",{cx,cy,r:active?4.1:3.25,fill:p?pass:fail,"fill-opacity":active?.93:.24,stroke:active?selectedStroke:"#657b7f","stroke-opacity":active?.91:.22,"stroke-width":active?1.2:.5,"data-membership":member||"none","data-neighbor":active?"yes":"no"});
+        if(active)o.append(mk("title",{},"Study hours: "+h+", prior GPA: "+g+", passed = "+p+"; neighbor of "+(member==="ab"?"A and B":member.toUpperCase())));
+      }
+      DATA.forEach((d,i)=>{if(!membership(i))point(d,i,"");});
+      DATA.forEach((d,i)=>{const m=membership(i);if(m)point(d,i,m);});
+      if(state.k!==n)names.forEach(id=>boundary(id,true));
+
+      // Separate colored diamonds and text labels stay visible even when the
+      // students occupy the same location; either label is a drag handle.
+      names.forEach(id=>{
+        const cx=X(state[id].hours),cy=Y(state[id].gpa);
+        const m=mk("g",{"data-student":id,cursor:"grab","aria-label":"Student "+id.toUpperCase()});
+        m.append(mk("path",{d:"M "+cx+" "+(cy-9)+" L "+(cx+9)+" "+cy+" L "+cx+" "+(cy+9)+" L "+(cx-9)+" "+cy+" Z",fill:colors[id],stroke:"white","stroke-width":2,"data-marker":id}));
+        m.append(mk("circle",{cx,cy,r:14,fill:"transparent",stroke:"none"}));
+        // Initially use A to the left and B to the right; reverse at an edge.
+        const left=id==="a"?cx>L+27:cx>R-27;
+        const lx=cx+(left?-21:21);
+        let ly=clamp(T+12,cy,B-12);
+        const other=state[id==="a"?"b":"a"],ox=X(other.hours),oy=Y(other.gpa);
+        const otherLeft=id==="a"?ox>R-27:ox>L+27;
+        if(left===otherLeft && Math.abs(cx-ox)<30 && Math.abs(cy-oy)<30){
+          ly=clamp(T+25,(cy+oy)/2,B-25)+(id==="a"?-12:12);
+        }
+        m.append(mk("rect",{x:lx-10,y:ly-11,width:20,height:22,rx:5,fill:"#fff",stroke:colors[id],"stroke-width":1.35}));
+        m.append(mk("text",{x:lx,y:ly+4.5,"text-anchor":"middle","font-size":13,"font-weight":700,fill:colors[id],style:"fill:"+colors[id]},id.toUpperCase()));
+        pg.append(m);
+      });
+      add("rect",{x:L,y:T,width:pw,height:ph,stroke:border,fill:"none","stroke-width":1});
+      for(const v of xticks){
+        add("line",{x1:Xval(v),x2:Xval(v),y1:B,y2:B+5,stroke:border});
+        add("text",{x:Xval(v),y:B+21,"text-anchor":"middle","font-size":14},v);
+      }
+      for(const v of yticks){
+        add("line",{x1:L-5,x2:L,y1:Yval(v),y2:Yval(v),stroke:border});
+        add("text",{x:L-10,y:Yval(v)+5,"text-anchor":"end","font-size":14},state.scaled?v:v.toFixed(1));
+      }
+      add("text",{x:(L+R)/2,y:B+46,"text-anchor":"middle","font-size":15,"font-weight":600},state.scaled?"Study hours (standard deviations)":"Study hours");
+      add("text",{x:20,y:(T+B)/2,transform:"rotate(-90 20 "+(T+B)/2+")","text-anchor":"middle","font-size":15,"font-weight":600},state.scaled?"Prior GPA (standard deviations)":"Prior GPA");
+    }
+
+    function updateK(value){const num=Number(value);if(value===""||!Number.isFinite(num))return;state.k=clamp(1,Math.round(num),n);draw();}
+    slider.addEventListener("input",e=>updateK(e.target.value));
+    number.addEventListener("change",e=>updateK(e.target.value));
+    number.addEventListener("keydown",e=>{if(e.key==="Enter")updateK(e.target.value);});
+    names.forEach(id=>{
+      byRole(id+"-hours").addEventListener("change",e=>{const v=Number(e.target.value);if(e.target.value!==""&&Number.isFinite(v))state[id].hours=round(clamp(0,v,25),1);draw();});
+      byRole(id+"-gpa").addEventListener("change",e=>{const v=Number(e.target.value);if(e.target.value!==""&&Number.isFinite(v))state[id].gpa=round(clamp(1.5,v,4.1),2);draw();});
+    });
+    distance.addEventListener("change",e=>{state.scaled=e.target.value==="scaled";draw();});
+    byRole("one").addEventListener("click",()=>updateK(1));
+    byRole("all").addEventListener("click",()=>updateK(n));
+    byRole("reset").addEventListener("click",()=>{Object.assign(state,{k:25,scaled:true,a:{...original.a},b:{...original.b}});draw();});
+    function coords(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}
+    let dragging=null,offsetX=0,offsetY=0;
+    svg.addEventListener("pointerdown",e=>{
+      const target=e.target.closest("[data-student]");if(!target)return;
+      const id=target.getAttribute("data-student");if(!names.includes(id))return;
+      const p=coords(e);dragging=id;
+      offsetX=X(state[id].hours)-p.x;offsetY=Y(state[id].gpa)-p.y;
+      e.preventDefault();svg.setPointerCapture(e.pointerId);
+    });
+    svg.addEventListener("pointermove",e=>{
+      if(!dragging)return;const p=coords(e);
+      state[dragging].hours=round(clamp(0,rawX(p.x+offsetX),25),1);
+      state[dragging].gpa=round(clamp(1.5,rawY(p.y+offsetY),4.1),2);
+      draw();
+    });
+    const stopDrag=()=>{dragging=null;};
+    svg.addEventListener("pointerup",stopDrag);svg.addEventListener("pointercancel",stopDrag);svg.addEventListener("lostpointercapture",stopDrag);
+    draw();
+  }
+
+  if (isTwo) { initTwo(); return; }
   const defaultState = isTwo ? {hours:7,gpa:3.5,k:25,scaled:true} : {hours:11,gpa:3.5,k:10,scaled:true};
   const state = {...defaultState};
   const el = {k:byRole("k"), kn:byRole("k-number"), hours:byRole("hours"),gpa:byRole("gpa"), distance:byRole("distance"), plot:byRole("plot")};
