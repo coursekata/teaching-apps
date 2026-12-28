@@ -121,20 +121,21 @@
   /* Match cards to the SVG plotting frame, not its axis labels or legend.
      The frame spans y=22 through y=454 in a 610-unit-wide SVG. */
   --card-width:254px; --gap:14px;
-  --plot-width:min(560px,calc(100cqw - var(--card-width) - var(--gap)));
+  --plot-width:min(530px,calc(100cqw - var(--card-width) - var(--gap)));
   display:grid; grid-template-columns:var(--plot-width) var(--card-width);
   gap:var(--gap); align-items:start; justify-content:center; margin-top:3px;
 }
 .ck-knn .two-plot { width:100%; margin:0 auto; cursor:default; }
-.ck-knn .two-legend { gap:4px 11px; font-size:12px; margin-top:0; }
+.ck-knn .two-legend { display:flex; flex-wrap:nowrap; justify-content:safe center; gap:0 16px; font-size:12px; margin-top:0; white-space:nowrap; overflow-x:auto; padding:2px 3px; }
+.ck-knn .two-legend > span { flex:none; }
 .ck-knn .two-legend i.a-line,.ck-knn .two-legend i.b-line { width:18px; height:0; border:0; border-radius:0; border-top:2px solid #926514; }
 .ck-knn .two-legend i.b-line { border-top:2px dashed #6c54a0; }
 .ck-knn .two-legend i.shared-dot { border:1.5px solid #926514; outline:1.5px solid #6c54a0; background:white; width:9px; height:9px; margin:0 2px; }
 .ck-knn .shared-count { color:var(--muted); font-weight:600; }
 .ck-knn .two-cards {
   display:grid; gap:8px; grid-template-rows:repeat(2,minmax(0,1fr));
-  margin-top:calc(var(--plot-width) * 22 / 610);
-  height:calc(var(--plot-width) * 432 / 610);
+  margin-top:var(--frame-offset,calc(var(--plot-width) * 22 / 610));
+  height:var(--frame-height,calc(var(--plot-width) * 432 / 610));
 }
 .ck-knn .student-card { --student:#926514; --card-bg:#fffaf0; --card-line:#ddc9a1; border:1px solid var(--card-line); border-radius:9px; background:var(--card-bg); padding:8px 11px; display:flex; flex-direction:column; justify-content:center; gap:5px; min-height:0; }
 .ck-knn .student-b { --student:#6c54a0; --card-bg:#f8f5fc; --card-line:#d7cbe8; }
@@ -156,9 +157,10 @@
   .ck-knn .two-layout { --card-width:220px; --gap:10px; }
   .ck-knn .student-card { padding:7px 8px; }
   .ck-knn .pred-row .prediction { font-size:29px; }
+  .ck-knn .two-legend { gap:0 10px; }
 }
 @container (max-width:690px) {
-  .ck-knn .two-layout { grid-template-columns:minmax(0,560px); gap:5px; }
+  .ck-knn .two-layout { grid-template-columns:minmax(0,530px); gap:5px; }
   .ck-knn .two-cards { grid-template-columns:1fr 1fr; grid-template-rows:auto; gap:7px; margin-top:0; height:auto; }
   .ck-knn[data-mode="two"] .control-row { gap:6px 9px; }
   .ck-knn[data-mode="two"] .k-control { flex-basis:100%; }
@@ -217,14 +219,9 @@
   <p class="foot" data-role="foot">Highlighted points are the selected neighbors.</p>
   </div>
   <div data-role="two-view" hidden class="ck-knn-two">
-    <div class="two-layout">
+    <div class="two-layout" data-role="two-layout">
       <div class="two-plot-wrap">
         <svg class="plot two-plot" data-role="two-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610 519" role="img" aria-label="Two-predictor scatterplot with Student A and Student B"></svg>
-        <div class="legend two-legend">
-          <span><i class="fail"></i> passed = 0</span><span><i class="pass"></i> passed = 1</span>
-          <span><i class="a-line"></i> A's neighbors</span><span><i class="b-line"></i> B's neighbors</span>
-          <span class="shared-count"><i class="shared-dot"></i><span data-role="shared-count" aria-live="polite"></span></span>
-        </div>
       </div>
       <div class="two-cards">
         <div class="student-card student-a">
@@ -254,6 +251,12 @@
           </div>
         </div>
       </div>
+    </div>
+
+    <div class="legend two-legend">
+      <span><i class="fail"></i> passed = 0</span><span><i class="pass"></i> passed = 1</span>
+      <span><i class="a-line"></i> A's neighbors</span><span><i class="b-line"></i> B's neighbors</span>
+      <span class="shared-count"><i class="shared-dot"></i><span data-role="shared-count" aria-live="polite"></span></span>
     </div>
     <p class="foot" data-role="two-foot"></p>
   </div>
@@ -343,6 +346,7 @@
       byRole(id+"-failed-bar").style.width=((1-g.p)*100)+"%";
     }
 
+    let plotFrame;
     function draw() {
       const groups={a:neighborhood("a"),b:neighborhood("b")};
       const shared=[...groups.a.chosen].filter(i=>groups.b.chosen.has(i)).length;
@@ -355,7 +359,7 @@
       svg.setAttribute("aria-label","Two-predictor scatterplot in "+(state.scaled?"standardized":"original")+" units. Student A: "+groups.a.passed+" of "+state.k+" passed. Student B: "+groups.b.passed+" of "+state.k+" passed. "+shared+" shared neighbors.");
       svg.replaceChildren(defs);
       const add=(tag,a,t)=>{const o=mk(tag,a,t);svg.append(o);return o;};
-      add("rect",{x:L,y:T,width:pw,height:ph,fill:"#fbfdfd"});
+      plotFrame=add("rect",{x:L,y:T,width:pw,height:ph,fill:"#fbfdfd"});
       const pg=mk("g",{"clip-path":"url(#"+clipId+")"});svg.append(pg);
       const plotAdd=(tag,a,t)=>{const o=mk(tag,a,t);pg.append(o);return o;};
 
@@ -452,6 +456,25 @@
     const stopDrag=()=>{dragging=null;};
     svg.addEventListener("pointerup",stopDrag);svg.addEventListener("pointercancel",stopDrag);svg.addEventListener("lostpointercapture",stopDrag);
     draw();
+
+    // Align cards to the rendered plotting rectangle (not the entire SVG).
+    // This also handles notebook styles and subsequent container resizing.
+    if(typeof ResizeObserver==="function"){
+      const layout=byRole("two-layout");
+      function alignCards(){
+        const frame=plotFrame.getBoundingClientRect(), grid=layout.getBoundingClientRect();
+        if(!frame.height)return;
+        const offset=(frame.top-grid.top).toFixed(3)+"px";
+        const height=frame.height.toFixed(3)+"px";
+        if(layout.style.getPropertyValue("--frame-offset")!==offset)
+          layout.style.setProperty("--frame-offset",offset);
+        if(layout.style.getPropertyValue("--frame-height")!==height)
+          layout.style.setProperty("--frame-height",height);
+      }
+      const observer=new ResizeObserver(alignCards);
+      observer.observe(svg);
+      alignCards();
+    }
   }
 
   if (isTwo) { initTwo(); return; }
