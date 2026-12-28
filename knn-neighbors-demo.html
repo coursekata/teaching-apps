@@ -32,7 +32,7 @@
   All neighbors are equally weighted and predictions are proportions of
   passed=1. Jitter in the 1-D plot changes only the vertical display position;
   the outcome is still binary, and only study_hours enter the distance.
-  Student A and B can share neighbors; the count is displayed above the plot.
+  Student A and B can share neighbors; the count is displayed in the legend.
   All numeric inputs use original predictor units, even when the axes show SDs.
 
   No external JavaScript or data file is needed. Reset restores the initial
@@ -106,43 +106,68 @@
   .ck-knn h1 { font-size:20px; }
   .ck-knn .legend { gap:5px 11px; font-size:12px; }
 }
-/* Two-student comparison; the original one-predictor layout is unchanged. */
-.ck-knn .two-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:9px 16px; margin-top:12px; padding:9px 0 11px; border-bottom:1px solid var(--line); }
-.ck-knn .two-toolbar label { display:flex; align-items:center; gap:10px; font-size:14px; font-weight:600; }
-.ck-knn .two-toolbar select { font:inherit; font-weight:400; color:var(--ink); border:1px solid #b7c8cc; border-radius:6px; padding:7px; background:white; }
-.ck-knn .shared-count { font-size:13px; font-weight:650; color:var(--muted); }
-.ck-knn .two-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(230px,278px); gap:12px; align-items:center; margin-top:5px; }
-.ck-knn .two-plot { width:100%; max-width:650px; margin:0 auto; cursor:default; }
-.ck-knn .two-legend { gap:6px 14px; }
+/* Compact two-student comparison. The one-predictor layout is unchanged. */
+.ck-knn[data-mode="two"] { max-width:980px; padding:10px 14px 8px; }
+.ck-knn[data-mode="two"] h1 { font-size:23px; }
+.ck-knn[data-mode="two"] .hint { margin-top:3px; }
+.ck-knn[data-mode="two"] .control-row { display:flex; flex-wrap:wrap; gap:7px 13px; align-items:center; margin-top:10px; padding-bottom:9px; border-bottom:1px solid var(--line); }
+.ck-knn[data-mode="two"] .k-control { flex:1 1 230px; gap:7px; }
+.ck-knn[data-mode="two"] input[data-role=k-number] { width:57px; padding:5px 6px; }
+.ck-knn[data-mode="two"] .btns { gap:5px; margin-left:auto; }
+.ck-knn[data-mode="two"] button { padding:5px 9px; }
+.ck-knn .two-distance-control { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:600; white-space:nowrap; }
+.ck-knn .two-distance-control select { font:inherit; font-weight:400; color:var(--ink); border:1px solid #b7c8cc; border-radius:6px; padding:5px 6px; background:white; }
+.ck-knn .two-layout {
+  /* Match cards to the SVG plotting frame, not its axis labels or legend.
+     The frame spans y=22 through y=454 in a 610-unit-wide SVG. */
+  --card-width:254px; --gap:14px;
+  --plot-width:min(560px,calc(100cqw - var(--card-width) - var(--gap)));
+  display:grid; grid-template-columns:var(--plot-width) var(--card-width);
+  gap:var(--gap); align-items:start; justify-content:center; margin-top:3px;
+}
+.ck-knn .two-plot { width:100%; margin:0 auto; cursor:default; }
+.ck-knn .two-legend { gap:4px 11px; font-size:12px; margin-top:0; }
 .ck-knn .two-legend i.a-line,.ck-knn .two-legend i.b-line { width:18px; height:0; border:0; border-radius:0; border-top:2px solid #926514; }
 .ck-knn .two-legend i.b-line { border-top:2px dashed #6c54a0; }
 .ck-knn .two-legend i.shared-dot { border:1.5px solid #926514; outline:1.5px solid #6c54a0; background:white; width:9px; height:9px; margin:0 2px; }
-.ck-knn .two-cards { display:grid; gap:10px; margin:6px 0; }
-.ck-knn .student-card { --student:#926514; --card-bg:#fffaf0; --card-line:#ddc9a1; border:1px solid var(--card-line); border-radius:10px; background:var(--card-bg); padding:12px 14px; }
-.ck-knn .student-b { --student:#6c54a0; --card-bg:#f8f5fc; --card-line:#d7cbe8; }
-.ck-knn .student-title { display:flex; align-items:center; justify-content:center; gap:9px; font-size:17px; font-weight:700; color:var(--student) !important; margin-bottom:9px !important; }
-.ck-knn .student-diamond { display:block; width:10px; height:10px; transform:rotate(45deg); border:1px solid white; background:var(--student); outline:1px solid var(--student); border-radius:1px; }
-.ck-knn .student-inputs { display:grid; grid-template-columns:1fr 1fr; gap:7px; padding-bottom:10px; border-bottom:1px solid var(--card-line); margin-bottom:8px; }
-.ck-knn .student-inputs label { display:flex; align-items:center; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); }
-.ck-knn .student-inputs input { width:100%; max-width:90px; text-align:center; font-size:14px; padding:5px 4px; }
-.ck-knn .p-label { font-size:12px; color:var(--muted) !important; text-align:center; }
-.ck-knn .pred-row { display:flex; align-items:baseline; justify-content:center; gap:12px; margin:3px 0 9px; }
-.ck-knn .pred-row .prediction { font-size:37px; font-weight:750; line-height:1.1; color:var(--student); letter-spacing:-.035em; }
-.ck-knn .pred-row .equation { font-size:16px; font-weight:650; color:var(--ink); }
-.ck-knn .student-card .counts { font-size:12px; text-align:center; }
-@container (max-width:760px) {
-  .ck-knn .two-layout { grid-template-columns:minmax(0,1fr) minmax(178px,224px); gap:7px; }
-  .ck-knn .student-card { padding:9px; }
-  .ck-knn .pred-row .prediction { font-size:31px; }
+.ck-knn .shared-count { color:var(--muted); font-weight:600; }
+.ck-knn .two-cards {
+  display:grid; gap:8px; grid-template-rows:repeat(2,minmax(0,1fr));
+  margin-top:calc(var(--plot-width) * 22 / 610);
+  height:calc(var(--plot-width) * 432 / 610);
 }
-@container (max-width:570px) {
-  .ck-knn .two-layout { grid-template-columns:1fr; }
-  .ck-knn .two-cards { grid-template-columns:1fr 1fr; gap:7px; }
-  .ck-knn .two-toolbar { justify-content:center; }
-  .ck-knn .two-toolbar label { flex-wrap:wrap; justify-content:center; }
+.ck-knn .student-card { --student:#926514; --card-bg:#fffaf0; --card-line:#ddc9a1; border:1px solid var(--card-line); border-radius:9px; background:var(--card-bg); padding:8px 11px; display:flex; flex-direction:column; justify-content:center; gap:5px; min-height:0; }
+.ck-knn .student-b { --student:#6c54a0; --card-bg:#f8f5fc; --card-line:#d7cbe8; }
+.ck-knn .student-title { display:flex; align-items:center; justify-content:center; gap:8px; font-size:16px; line-height:1.2; font-weight:700; color:var(--student) !important; }
+.ck-knn .student-diamond { display:block; width:9px; height:9px; transform:rotate(45deg); border:1px solid white; background:var(--student); outline:1px solid var(--student); border-radius:1px; }
+.ck-knn .student-inputs { display:grid; grid-template-columns:1fr 1fr; gap:7px; padding-bottom:5px; border-bottom:1px solid var(--card-line); }
+.ck-knn .student-inputs label { display:flex; align-items:center; flex-direction:column; gap:2px; font-size:12px; color:var(--muted); line-height:1.2; }
+.ck-knn .student-inputs input { width:100%; max-width:90px; text-align:center; font-size:13px; padding:3px 4px; }
+.ck-knn .p-label { font-size:12px; line-height:1.2; color:var(--muted) !important; text-align:center; }
+.ck-knn .pred-row { display:flex; align-items:baseline; justify-content:center; gap:10px; margin:2px 0 4px; }
+.ck-knn .pred-row .prediction { font-size:31px; font-weight:750; line-height:1.05; color:var(--student); letter-spacing:-.035em; }
+.ck-knn .pred-row .equation { font-size:15px; font-weight:650; color:var(--ink); }
+.ck-knn .student-card .stacked { height:10px; }
+.ck-knn .student-card .counts { font-size:11px; line-height:1.2; text-align:center; margin-top:3px; }
+.ck-knn .student-card .counts span { display:inline; }
+.ck-knn [data-role=two-foot] { margin-top:5px; font-size:12px; min-height:0; }
+@container (max-width:800px) {
+  .ck-knn[data-mode="two"] .k-control { flex-basis:190px; }
+  .ck-knn .two-layout { --card-width:220px; --gap:10px; }
+  .ck-knn .student-card { padding:7px 8px; }
+  .ck-knn .pred-row .prediction { font-size:29px; }
+}
+@container (max-width:690px) {
+  .ck-knn .two-layout { grid-template-columns:minmax(0,560px); gap:5px; }
+  .ck-knn .two-cards { grid-template-columns:1fr 1fr; grid-template-rows:auto; gap:7px; margin-top:0; height:auto; }
+  .ck-knn[data-mode="two"] .control-row { gap:6px 9px; }
+  .ck-knn[data-mode="two"] .k-control { flex-basis:100%; }
+  .ck-knn[data-mode="two"] .btns { margin-left:0; }
   .ck-knn .student-title { font-size:15px; }
-  .ck-knn .student-card { padding:9px; }
   .ck-knn .pred-row { gap:6px; }
+}
+@container (max-width:400px) {
+  .ck-knn .two-cards { grid-template-columns:1fr; }
 }
 
 </style>
@@ -155,6 +180,12 @@
     <label class="k-control"><strong>Neighbors (k)</strong>
       <input type="range" min="1" max="400" step="1" value="10" data-role="k" aria-label="Number of nearest neighbors">
       <input type="number" min="1" max="400" step="1" value="10" data-role="k-number" aria-label="Number of nearest neighbors">
+    </label>
+    <label class="two-distance-control" data-role="two-distance-control" hidden>Distance and axes
+      <select data-role="two-distance" aria-label="Measure distance and display axes in">
+        <option value="scaled">Standardized predictors</option>
+        <option value="raw">Original units</option>
+      </select>
     </label>
     <div class="btns"><button type="button" data-role="one">1 neighbor</button><button type="button" data-role="all">All 400</button><button type="button" data-role="reset">Reset</button></div>
   </div>
@@ -186,22 +217,13 @@
   <p class="foot" data-role="foot">Highlighted points are the selected neighbors.</p>
   </div>
   <div data-role="two-view" hidden class="ck-knn-two">
-    <div class="two-toolbar">
-      <label>Distance and axes
-        <select data-role="two-distance" aria-label="Measure distance and display axes in">
-          <option value="scaled">Standardized predictors</option>
-          <option value="raw">Original units</option>
-        </select>
-      </label>
-      <span class="shared-count" data-role="shared-count" aria-live="polite"></span>
-    </div>
     <div class="two-layout">
       <div class="two-plot-wrap">
         <svg class="plot two-plot" data-role="two-plot" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 610 519" role="img" aria-label="Two-predictor scatterplot with Student A and Student B"></svg>
         <div class="legend two-legend">
           <span><i class="fail"></i> passed = 0</span><span><i class="pass"></i> passed = 1</span>
           <span><i class="a-line"></i> A's neighbors</span><span><i class="b-line"></i> B's neighbors</span>
-          <span><i class="shared-dot"></i> Both</span>
+          <span class="shared-count"><i class="shared-dot"></i><span data-role="shared-count" aria-live="polite"></span></span>
         </div>
       </div>
       <div class="two-cards">
@@ -285,10 +307,12 @@
     const X=h=>Xval(tx(h)),Y=g=>Yval(ty(g));
     const rawX=x=>{const [lo,hi]=scaleX();const v=lo+(x-L)/pw*(hi-lo);return state.scaled?v*sx+nx:v;};
     const rawY=y=>{const [lo,hi]=scaleY();const v=lo+(B-y)/ph*(hi-lo);return state.scaled?v*sy+ny:v;};
+    root.dataset.mode="two";
+    byRole("two-distance-control").hidden=false;
     byRole("one-view").hidden=true;
     byRole("two-view").hidden=false;
     byRole("title").textContent="study_hours and prior_gpa";
-    byRole("hint").textContent="Drag either diamond, or edit its study hours and GPA. Change k for both students, and compare their predictions.";
+    byRole("hint").textContent="Drag either diamond or edit its values. Change k to compare both predictions.";
     svg.setAttribute("viewBox", "0 0 "+W+" "+H);
     const clipId="ck-knn-two-"+Math.random().toString(36).slice(2);
     const defs=mk("defs"),clip=mk("clipPath",{id:clipId});
