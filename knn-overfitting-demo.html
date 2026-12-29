@@ -1,0 +1,217 @@
+<!doctype html>
+<!--
+ COURSEKATA KNN OVERFITTING DEMO — USER INSTRUCTIONS
+
+ Standalone: knn-overfitting-demo.html uses the canonical 400-student
+ college_success data, with a fixed illustrative stratified 75/25 split.
+ The standalone split is not claimed to be rsample's R split.
+
+ Notebook: after creating the Section 4 training and test samples, fetch
+ this file using readLines(). Replace the root's example value for the
+ data-training-ids attribute with comma-separated student_id values in
+ training_data order; display the resulting HTML with IRdisplay::display_html().
+ The remaining students form the test sample. This ensures that the notebook
+ demo uses precisely the training/test membership selected in R.
+ The embedded records have student_id, study_hours, prior_gpa and passed.
+ If college_success changes, update the embedded records from the CSV.
+
+ Change k using the slider, numeric entry, or shortcuts. The left plot shows
+ probabilities for hypothetical new students throughout standardized predictor
+ space, the right plot compares training and test Brier for every k.
+ Distances use training-sample standard deviations; all k neighbors have equal
+ weight. Training observations are eligible to predict themselves; test
+ observations are never eligible as neighbors. Equal distances are resolved in
+ training-row order, which may differ from the kknn package's tie handling.
+ This is a self-contained HTML file with scoped styles and no dependencies.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the number of neighbors affects prediction | CourseKata</title>
+<style>
+.ck-knn-error,.ck-knn-error *{box-sizing:border-box}
+.ck-knn-error{--ink:#27373f;--muted:#53636b;--line:#d5dfe2;--accent:#087d88;--train:#17689a;--test:#b44747;font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);background:white;max-width:1100px;margin:auto;padding:13px 15px 10px;text-align:left;container-type:inline-size}
+.ck-knn-error h1,.ck-knn-error h2,.ck-knn-error p{margin:0;color:inherit}
+.ck-knn-error h1{font-size:24px;font-weight:720;line-height:1.2;letter-spacing:-.035em}
+.ck-knn-error .subtitle{font-size:14px;color:var(--muted);margin-top:5px}
+.ck-knn-error .controls{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0 12px;padding-bottom:11px;border-bottom:1px solid var(--line)}
+.ck-knn-error .control{display:flex;gap:10px;align-items:center;flex:1;min-width:220px}
+.ck-knn-error .control strong{white-space:nowrap;font-size:14px}
+.ck-knn-error input,.ck-knn-error button{font:inherit;color:var(--ink)}
+.ck-knn-error input[type=range]{flex:1;min-width:80px;accent-color:var(--accent);cursor:pointer}
+.ck-knn-error input[type=number]{width:66px;border:1px solid #bac9cd;border-radius:6px;padding:5px 7px;background:white;text-align:center}
+.ck-knn-error button{border:1px solid #bac9cd;background:white;border-radius:6px;font-weight:650;font-size:13px;padding:7px 10px;cursor:pointer;white-space:nowrap}
+.ck-knn-error button:hover{background:#edf7f7;border-color:#7db9be}
+.ck-knn-error button[aria-pressed=true]{background:#e4f4f4;border-color:var(--accent);color:#086e77}
+.ck-knn-error button:focus-visible,.ck-knn-error input:focus-visible{outline:3px solid #81d7dc;outline-offset:2px}
+.ck-knn-error .shortcuts{display:flex;gap:6px;flex-wrap:wrap}
+.ck-knn-error .panels{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:14px}
+.ck-knn-error .panel{border:1px solid var(--line);border-radius:9px;padding:11px 12px 9px;min-width:0}
+.ck-knn-error h2{font-size:16px;line-height:1.25;font-weight:700}
+.ck-knn-error .panel-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ck-knn-error .small{font-size:12px;color:var(--muted)}
+.ck-knn-error .panel-key{height:54px;display:flex;justify-content:center;align-items:center;gap:10px}
+.ck-knn-error .gradient-key{display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;white-space:nowrap}
+.ck-knn-error .gradient{position:relative;width:clamp(62px,13cqw,150px);height:12px;border-radius:3px;background:linear-gradient(to right,#ee8b9e,#f7f9fa,#59c9d3);border:1px solid #c5d2d6}
+.ck-knn-error .scores{display:flex;gap:8px;width:100%}
+.ck-knn-error .score{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:6px;padding:5px 10px;min-width:0;background:var(--tint);border:1px solid var(--edge)}
+.ck-knn-error .score.training{--series:var(--train);--tint:#eff7fb;--edge:#bad5e6}
+.ck-knn-error .score.testing{--series:var(--test);--tint:#fcf1f0;--edge:#efc6c3}
+.ck-knn-error .score-label{font-size:12px;font-weight:650;color:var(--series);line-height:1.23}
+.ck-knn-error .score-label small{display:block;color:var(--muted);font-weight:400;font-size:11px}
+.ck-knn-error .score strong{color:var(--series);font-size:26px;font-weight:740;letter-spacing:-.035em;line-height:1}
+.ck-knn-error canvas,.ck-knn-error svg{display:block;width:100%;height:auto;overflow:visible}
+.ck-knn-error .chart text{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.ck-knn-error .chart .tick{font-size:12px;fill:#53636b}
+.ck-knn-error .chart .label{font-size:13px;fill:#27373f}
+.ck-knn-error .chart .gridline{stroke:#e4eaec;stroke-width:1}
+.ck-knn-error .chart .axis{stroke:#87999f;stroke-width:1}
+.ck-knn-error .foot{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:8px 3px 0;font-size:12px;color:var(--muted)}
+.ck-knn-error .status{font-size:13px;font-weight:650;color:var(--ink)}
+.ck-knn-error [hidden]{display:none!important}
+@container (max-width:720px){.ck-knn-error .panels{gap:9px}.ck-knn-error .panel{padding:9px 7px 5px}.ck-knn-error .score{padding:5px 6px;gap:4px}.ck-knn-error .score strong{font-size:20px}.ck-knn-error .panel-head{flex-wrap:wrap;gap:2px}.ck-knn-error .small{font-size:11px}.ck-knn-error .gradient-key{gap:5px;font-size:11px}}
+@container (max-width:570px){.ck-knn-error .panels{grid-template-columns:1fr}.ck-knn-error .foot{flex-wrap:wrap}.ck-knn-error .controls{gap:8px}.ck-knn-error .gradient{width:130px}}
+</style>
+</head>
+<body>
+<div class="ck-knn-error" data-ck-knn-error data-training-ids="example">
+  <h1>How does <i>k</i> affect prediction error?</h1>
+  <p class="subtitle">Change the number of nearest neighbors to see how the model and its prediction error change.</p>
+  <div class="controls">
+    <label class="control"><strong>Neighbors (k)</strong><input data-role="slider" type="range" min="1" max="299" value="25" step="1" aria-label="Number of nearest neighbors"><input type="number" data-role="number" min="1" max="299" value="25" step="1" aria-label="Number of nearest neighbors, exact value"></label>
+    <div class="shortcuts"><button type="button" data-role="one">1 neighbor</button><button type="button" data-role="twentyfive">25 neighbors</button><button type="button" data-role="all">All neighbors</button></div>
+  </div>
+  <p data-role="problem" hidden></p>
+  <div class="panels" data-role="panels">
+    <section class="panel">
+      <div class="panel-head"><h2>Probability predictions</h2><span class="small">Standardized predictor space</span></div>
+      <div class="panel-key"><div class="gradient-key"><span>0 (fail)</span><span class="gradient" aria-hidden="true"></span><span>1 (pass)</span></div></div>
+      <canvas data-role="map" width="920" height="616" style="aspect-ratio:460/308" role="img" aria-label="Map of predicted probabilities of passing across standardized study hours and prior GPA"></canvas>
+    </section>
+    <section class="panel">
+      <div class="panel-head"><h2>Prediction error</h2><span class="small">Lower Brier is better</span></div>
+      <div class="panel-key"><div class="scores" aria-live="polite">
+        <div class="score training"><span class="score-label">Training Brier<small data-role="train-n"></small></span><strong data-role="train-score">–</strong></div>
+        <div class="score testing"><span class="score-label">Test Brier<small data-role="test-n"></small></span><strong data-role="test-score">–</strong></div>
+      </div></div>
+      <svg class="chart" data-role="chart" viewBox="0 0 460 308" role="img" aria-label="Training and test Brier scores for different numbers of nearest neighbors"></svg>
+    </section>
+  </div>
+  <div class="foot"><span data-role="split-label"></span><span class="status" data-role="status" aria-live="polite"></span></div>
+  <script>
+  (function(){
+    "use strict";
+    const root=document.currentScript.closest("[data-ck-knn-error]");
+    const el=role=>root.querySelector('[data-role="'+role+'"]');
+    // Canonical 400-row college_success; row format [study_hours, prior_gpa, passed].
+    const records=[[4.3,3.25,1],[7.2,2.52,1],[5.1,3.22,1],[9.2,3.02,1],[10.3,3.12,1],[6.8,2.47,0],[9.1,3.47,0],[6.7,2.96,1],[9.9,1.95,1],[7.1,2.87,0],[10.7,2.89,1],[4.5,3.02,0],[4.7,3.45,1],[6.3,2.21,0],[11.0,2.78,1],[6.0,3.34,0],[10.5,2.44,0],[13.4,3.14,1],[12.8,1.96,1],[14.8,2.67,1],[3.4,2.64,0],[5.9,2.88,0],[3.4,4.0,1],[7.6,3.53,0],[2.5,2.26,1],[9.0,1.84,1],[14.8,2.84,1],[13.2,3.27,0],[7.9,2.2,1],[9.7,3.46,1],[16.1,3.0,1],[10.5,3.4,1],[13.0,3.16,1],[4.8,3.12,0],[7.6,3.42,1],[13.3,2.29,1],[10.8,3.81,1],[8.4,2.31,1],[5.1,3.27,0],[12.1,3.01,1],[7.7,3.57,1],[5.9,2.47,0],[13.8,3.04,1],[5.5,2.62,1],[4.9,3.15,0],[4.9,2.35,0],[6.1,2.64,0],[3.3,3.1,0],[8.6,3.29,1],[4.9,2.22,0],[8.7,3.15,1],[6.9,3.5,0],[10.5,3.51,1],[6.2,2.68,0],[18.1,3.46,1],[8.6,3.31,0],[13.7,2.5,1],[6.5,2.72,0],[11.1,2.65,1],[4.6,1.84,0],[9.9,3.08,1],[3.9,3.04,0],[11.1,3.18,1],[12.4,2.3,1],[22.0,2.81,1],[9.6,2.49,1],[8.3,2.34,0],[11.0,3.13,1],[10.4,2.92,1],[6.8,3.12,1],[6.1,2.36,0],[8.8,2.58,1],[8.9,2.52,0],[11.0,2.56,1],[3.6,2.12,0],[11.3,3.24,1],[5.5,2.59,0],[9.0,3.41,1],[11.2,2.1,0],[5.6,2.65,0],[10.8,2.79,1],[7.5,2.66,1],[6.7,2.88,0],[10.7,2.5,1],[5.0,3.08,1],[6.6,2.6,0],[5.4,2.43,0],[5.1,3.06,0],[15.3,2.62,1],[10.1,3.48,1],[5.1,3.21,1],[5.5,3.24,0],[6.5,2.62,0],[16.6,2.88,1],[7.0,2.47,0],[14.9,2.32,1],[7.3,2.88,0],[14.1,2.86,1],[5.0,3.03,0],[7.3,3.41,0],[9.8,2.63,0],[4.3,3.36,1],[7.1,2.83,1],[7.2,4.0,0],[10.5,3.19,0],[6.6,3.3,0],[19.3,2.65,1],[7.2,2.83,1],[11.0,2.32,1],[7.8,2.55,1],[2.6,2.81,0],[6.5,3.1,0],[10.7,3.38,1],[6.9,2.45,1],[13.6,2.29,1],[15.7,3.77,1],[14.6,2.76,1],[6.7,2.86,0],[7.6,2.59,0],[6.0,2.93,0],[4.4,2.52,0],[18.5,2.93,1],[7.3,2.11,0],[4.9,2.54,0],[11.8,2.58,1],[5.6,3.51,0],[9.4,2.72,1],[14.3,2.78,0],[15.8,3.28,0],[15.5,2.27,1],[13.3,3.24,1],[10.0,3.29,1],[6.7,3.69,1],[8.9,2.97,1],[20.2,3.12,1],[8.2,2.87,1],[12.1,2.87,1],[8.0,3.27,0],[15.2,3.62,1],[6.4,3.33,1],[4.8,3.62,0],[8.2,2.43,0],[13.5,2.77,1],[10.1,2.45,1],[6.7,2.83,0],[16.0,2.94,1],[14.4,2.88,1],[15.8,3.65,0],[6.0,2.26,1],[9.2,2.69,0],[5.9,3.14,0],[12.2,3.79,1],[19.1,3.58,1],[2.9,1.81,1],[6.7,2.07,0],[7.7,2.99,1],[8.8,3.06,1],[11.8,3.05,1],[10.7,3.5,1],[12.5,3.11,1],[4.1,3.13,1],[10.2,2.97,1],[5.0,3.5,1],[5.7,2.64,1],[7.9,2.18,1],[7.2,2.87,1],[9.5,1.93,0],[14.6,2.51,1],[6.1,3.23,1],[5.5,3.34,1],[10.8,2.8,1],[15.2,2.99,1],[8.8,3.36,1],[7.1,2.31,0],[4.5,2.97,0],[3.3,3.19,1],[11.5,2.79,0],[5.9,2.83,0],[7.1,3.01,0],[4.4,2.54,0],[5.5,2.11,0],[3.8,3.75,1],[6.3,2.75,0],[8.8,2.88,1],[6.7,2.64,0],[15.1,2.67,1],[15.8,2.79,1],[10.5,2.86,0],[8.2,3.1,1],[14.8,3.48,1],[9.0,3.47,1],[2.7,1.72,1],[4.1,3.46,0],[5.7,2.92,0],[16.6,2.84,1],[6.2,2.57,0],[17.0,2.81,1],[7.0,3.84,0],[5.6,2.67,1],[7.6,2.74,1],[9.9,2.97,1],[10.0,2.34,1],[10.2,3.32,1],[5.8,3.59,0],[8.2,3.12,0],[8.7,2.95,1],[4.1,2.74,0],[4.8,3.88,0],[6.8,3.84,1],[10.1,2.25,1],[16.0,2.56,1],[4.5,2.43,0],[6.3,2.69,0],[8.3,2.65,0],[10.1,2.87,1],[8.0,3.23,0],[12.1,3.2,1],[11.7,2.81,1],[7.5,2.99,1],[11.1,3.27,0],[8.3,3.26,1],[6.1,2.98,1],[4.2,2.54,0],[19.0,2.77,1],[9.9,3.17,1],[10.4,3.38,1],[7.2,2.68,1],[6.9,2.84,0],[10.2,1.81,1],[11.5,2.64,1],[8.6,3.15,0],[9.8,3.79,1],[2.7,3.49,1],[7.7,2.73,1],[13.7,2.72,1],[14.0,3.26,1],[4.6,2.68,1],[7.6,2.47,0],[11.9,3.79,1],[5.8,2.87,0],[9.1,2.56,1],[14.2,3.32,0],[9.5,2.65,1],[1.8,2.7,0],[12.8,3.58,1],[8.8,2.78,0],[17.6,3.41,1],[9.4,3.94,1],[5.8,3.42,1],[12.5,3.33,1],[2.3,2.95,0],[14.8,3.35,1],[8.6,2.01,1],[3.9,3.41,1],[3.4,3.25,1],[6.2,2.25,0],[15.1,3.13,1],[9.4,3.04,1],[11.9,3.37,1],[17.6,3.6,1],[5.3,2.74,1],[7.2,3.28,1],[16.7,2.02,1],[2.4,3.25,0],[14.9,2.56,1],[12.5,2.27,0],[9.0,2.65,1],[9.8,2.68,1],[8.0,2.48,1],[23.1,3.18,1],[18.5,2.65,1],[3.2,2.63,0],[6.5,1.81,1],[11.1,3.43,1],[7.8,2.17,0],[11.3,3.62,1],[9.6,2.6,1],[10.2,3.36,1],[3.7,3.33,0],[7.5,2.94,1],[11.6,2.59,1],[7.0,2.78,1],[7.2,3.71,1],[9.7,3.64,1],[7.1,3.07,1],[6.0,3.41,1],[8.9,3.22,0],[9.2,3.13,1],[13.4,2.22,1],[11.3,2.78,1],[9.6,1.7,1],[23.3,2.62,1],[9.6,2.73,1],[5.0,2.82,1],[3.8,3.01,0],[6.6,3.03,1],[3.8,3.17,1],[5.1,2.62,0],[10.4,2.19,1],[10.3,3.49,0],[8.5,3.6,1],[5.5,2.8,0],[11.9,2.84,0],[5.4,2.93,0],[8.8,3.43,1],[6.5,3.31,1],[16.0,3.16,1],[12.9,3.64,1],[11.2,3.95,1],[4.6,2.67,1],[5.3,3.33,1],[7.9,2.95,1],[4.3,3.32,1],[20.9,3.19,1],[11.7,2.71,0],[14.2,2.54,1],[4.6,2.5,0],[7.0,2.1,0],[15.9,2.5,1],[3.9,2.26,0],[9.0,2.8,0],[5.5,2.71,1],[8.6,3.3,1],[7.2,2.3,1],[10.3,3.85,1],[8.4,3.01,1],[10.5,3.04,0],[4.5,2.64,0],[9.4,2.26,1],[6.7,3.23,0],[7.3,3.18,1],[15.7,3.02,1],[9.3,3.81,1],[8.0,2.99,1],[5.2,3.03,1],[15.5,2.9,0],[6.9,2.77,1],[10.5,3.07,1],[9.6,2.97,1],[9.6,2.68,1],[14.3,2.31,1],[9.2,2.22,1],[5.7,2.41,0],[4.2,2.78,0],[2.4,3.65,1],[9.1,2.76,1],[13.9,2.89,1],[10.4,2.46,1],[6.9,3.56,0],[17.6,2.63,1],[4.8,3.02,0],[5.3,2.18,0],[9.1,2.73,1],[10.7,2.5,1],[6.6,3.26,1],[14.7,2.9,1],[10.7,2.73,0],[12.7,3.42,1],[6.0,3.45,1],[5.0,3.17,0],[9.4,2.0,1],[7.0,2.3,0],[13.3,2.03,1],[8.8,3.34,1],[1.2,2.85,0],[8.7,2.78,1],[9.0,2.98,1],[8.8,3.35,1],[2.7,2.85,0],[7.9,2.79,0],[9.7,2.89,1],[7.1,3.68,1],[15.2,3.23,1],[10.8,2.95,1],[15.5,3.11,1],[15.2,3.4,1],[18.2,3.29,1],[7.4,2.59,0],[12.0,3.43,1],[4.7,2.22,0],[7.2,2.39,1],[11.3,3.09,1],[5.6,3.03,1],[13.8,2.45,1],[10.8,1.72,1],[2.4,2.36,1],[5.1,3.32,1],[9.1,3.36,1],[14.0,3.07,1],[2.6,3.08,0],[16.3,2.85,0],[4.7,2.21,0],[9.7,2.14,0],[8.1,2.78,0],[10.6,3.46,1],[7.5,2.29,1],[10.6,1.96,0],[10.0,3.1,1],[11.5,2.26,0],[4.3,2.88,0]].map((r,i)=>({id:"S"+String(i+1).padStart(3,"0"),x:r[0],y:r[1],passed:r[2]}));
+    const byId=new Map(records.map(r=>[r.id,r]));
+    const exampleIds=["S398","S259","S211","S366","S287","S009","S353","S195","S376","S036","S271","S021","S294","S110","S295","S028","S127","S231","S133","S046","S280","S314","S191","S378","S050","S086","S302","S121","S305","S103","S061","S128","S205","S218","S142","S316","S333","S284","S176","S058","S090","S324","S170","S004","S172","S371","S399","S384","S135","S062","S248","S321","S289","S183","S335","S022","S053","S056","S351","S246","S186","S315","S105","S189","S174","S220","S400","S052","S391","S102","S275","S153","S325","S171","S029","S130","S011","S354","S150","S095","S167","S247","S033","S224","S152","S045","S054","S338","S010","S229","S065","S194","S164","S018","S038","S309","S184","S072","S241","S076","S204","S113","S109","S116","S313","S162","S303","S002","S344","S144","S238","S112","S210","S145","S196","S317","S100","S239","S225","S266","S101","S042","S114","S257","S373","S380","S035","S377","S264","S088","S149","S299","S049","S069","S363","S308","S020","S388","S089","S270","S212","S342","S230","S169","S059","S209","S012","S279","S115","S060","S123","S198","S084","S323","S193","S055","S327","S318","S332","S273","S240","S356","S290","S200","S255","S173","S070","S319","S331","S262","S296","S326","S034","S048","S082","S023","S267","S025","S019","S352","S236","S136","S375","S044","S339","S245","S216","S138","S063","S067","S206","S272","S079","S307","S345","S254","S047","S226","S223","S161","S026","S083","S096","S094","S179","S175","S367","S348","S107","S346","S298","S235","S125","S108","S134","S043","S057","S350","S383","S301","S368","S190","S291","S359","S357","S379","S397","S263","S260","S310","S180","S087","S156","S394","S330","S251","S372","S106","S322","S051","S385","S207","S032","S374","S064","S104","S389","S165","S146","S277","S151","S111","S177","S066","S120","S328","S073","S006","S369","S091","S256","S080","S208","S093","S381","S014","S340","S139","S276","S237","S030","S075","S382","S008","S192","S306","S016","S227","S364","S040","S250","S187","S202","S137","S197","S213","S334","S285","S147","S282","S268","S370","S286","S118","S221","S261","S274","S163","S252"];
+    const attribute=root.getAttribute("data-training-ids");
+    const example=!attribute||attribute==="example";
+    const ids=example?exampleIds:attribute.split(",").map(s=>s.trim()).filter(Boolean);
+    if(ids.length<2||ids.length>=records.length||new Set(ids).size!==ids.length||ids.some(id=>!byId.has(id))){
+      el("problem").hidden=false;el("problem").textContent="The training sample could not be matched to the college_success data. Check that Section 4.1 has been run.";
+      el("panels").hidden=true;return;
+    }
+    const train=ids.map(id=>byId.get(id)),used=new Set(ids),test=records.filter(r=>!used.has(r.id)),n=train.length;
+    const mean=(arr,key)=>arr.reduce((s,d)=>s+d[key],0)/arr.length;
+    const mx=mean(train,"x"),my=mean(train,"y");
+    const sx=Math.sqrt(train.reduce((s,r)=>s+(r.x-mx)**2,0)/(n-1)),sy=Math.sqrt(train.reduce((s,r)=>s+(r.y-my)**2,0)/(n-1));
+    const standardize=r=>({...r,zx:(r.x-mx)/sx,zy:(r.y-my)/sy});
+    const tr=train.map(standardize),te=test.map(standardize),whole=tr.concat(te);
+    const empty=mean(train,"passed");
+    // Each sort gives all k predictions in a single pass through the neighbors.
+    function sums(zx,zy){
+      let order=tr.map((r,i)=>({i,d:(r.zx-zx)**2+(r.zy-zy)**2}));
+      order.sort((a,b)=>a.d-b.d||a.i-b.i);
+      const result=new Uint16Array(n);let total=0;
+      for(let i=0;i<n;i++){total+=tr[order[i].i].passed;result[i]=total;}
+      return result;
+    }
+    function briers(sample){
+      let errors=new Float64Array(n);
+      for(const r of sample){const acc=sums(r.zx,r.zy);for(let i=0;i<n;i++)errors[i]+=(r.passed-acc[i]/(i+1))**2;}
+      return Array.from(errors,e=>e/sample.length);
+    }
+    const training=briers(tr),testing=briers(te);
+    let k=Math.min(25,n);
+    const fmt=v=>v.toFixed(3).replace(/^0(?=\.)/,"");
+    el("train-n").textContent=n+" students";
+    el("test-n").textContent=test.length+" students";
+    el("split-label").textContent=(example?"Illustrative split: ":"Section 4 samples: ")+n+" training · "+test.length+" test students";
+    el("all").textContent="All "+n;
+    for(const role of ["slider","number"])el(role).max=n;
+    // The plotted area uses an equal physical length per standard deviation on both axes.
+    const loX=Math.min(...whole.map(r=>r.zx)), hiX=Math.max(...whole.map(r=>r.zx));
+    const loY=Math.min(...whole.map(r=>r.zy)), hiY=Math.max(...whole.map(r=>r.zy));
+    const x0=Math.floor(loX-.12),x1=Math.ceil(hiX+.12),y0=Math.floor(loY-.12),y1=Math.ceil(hiY+.12);
+    const W=460,H=308,ml=49,mr=13,mt=7,mb=48;
+    const unit=Math.min((W-ml-mr)/(x1-x0),(H-mt-mb)/(y1-y0));
+    const pw=(x1-x0)*unit,ph=(y1-y0)*unit,L=ml+(W-ml-mr-pw)/2,T=mt+(H-mt-mb-ph)/2;
+    const gx=Math.round(pw/3.4),gy=Math.round(ph/3.4);
+    const prefix=new Array(gx*gy);
+    for(let j=0;j<gy;j++)for(let i=0;i<gx;i++){
+      prefix[j*gx+i]=sums(x0+(i+.5)/gx*(x1-x0),y1-(j+.5)/gy*(y1-y0));
+    }
+    const canvas=el("map"),ctx=canvas.getContext("2d");
+    const tile=document.createElement("canvas");tile.width=gx;tile.height=gy;
+    const tctx=tile.getContext("2d"),pixels=tctx.createImageData(gx,gy);
+    function color(p){
+      const mid=[247,249,250],low=[238,139,158],high=[89,201,211];
+      const end=p<=.5?low:high,t=Math.abs(p-.5)*2;
+      return mid.map((v,i)=>Math.round(v+(end[i]-v)*t));
+    }
+    function drawMap(){
+      for(let i=0;i<prefix.length;i++){
+        const c=color(prefix[i][k-1]/k),o=4*i;
+        pixels.data[o]=c[0];pixels.data[o+1]=c[1];pixels.data[o+2]=c[2];pixels.data[o+3]=255;
+      }
+      tctx.putImageData(pixels,0,0);
+      ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,W,H);
+      ctx.imageSmoothingEnabled=false;ctx.drawImage(tile,L,T,pw,ph);
+      ctx.strokeStyle="#87999f";ctx.lineWidth=1;ctx.strokeRect(L,T,pw,ph);
+      ctx.font="12px system-ui";ctx.fillStyle="#53636b";ctx.textAlign="center";ctx.textBaseline="top";
+      for(let x=x0;x<=x1;x++){const px=L+(x-x0)*unit;ctx.beginPath();ctx.moveTo(px,T+ph);ctx.lineTo(px,T+ph+4);ctx.stroke();ctx.fillText(x,px,T+ph+7);}
+      ctx.textAlign="right";ctx.textBaseline="middle";
+      for(let y=y0;y<=y1;y++){const py=T+(y1-y)*unit;ctx.beginPath();ctx.moveTo(L-4,py);ctx.lineTo(L,py);ctx.stroke();ctx.fillText(y,L-8,py);}
+      ctx.fillStyle="#27373f";ctx.font="13px system-ui";ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillText("Study hours (SD units)",L+pw/2,H-6);
+      ctx.save();ctx.translate(Math.max(11,L-37),T+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText("Prior GPA (SD units)",0,0);ctx.restore();
+      canvas.setAttribute("aria-label","Predicted probability map with k = "+k+(k===n?", constant probability "+empty.toFixed(3):""));
+    }
+    const svg=el("chart"),gl=52,gr=445,gt=7,gb=260;
+    const ymax=Math.max(.30,Math.ceil(Math.max(...training,...testing)*10-1e-10)/10);
+    const xx=i=>gl+(i-1)/(n-1)*(gr-gl),yy=v=>gb-v/ymax*(gb-gt);
+    const seriesPath=arr=>arr.map((v,i)=>(i?"L":"M")+xx(i+1).toFixed(2)+","+yy(v).toFixed(2)).join(" ");
+    let markup="";
+    for(let v=0;v<=ymax+1e-8;v+=.1){markup+='<line class="gridline" x1="'+gl+'" x2="'+gr+'" y1="'+yy(v)+'" y2="'+yy(v)+'"/><text class="tick" text-anchor="end" x="'+(gl-8)+'" y="'+(yy(v)+4)+'">'+v.toFixed(1)+'</text>';}
+    const step=n<=100?Math.max(10,Math.round(n/5/10)*10):50;
+    let ticks=[1];for(let v=step;v<n-12;v+=step)ticks.push(v);ticks.push(n);
+    for(const v of ticks)markup+='<text class="tick" x="'+xx(v)+'" y="'+(gb+20)+'" text-anchor="middle">'+v+'</text><line class="axis" x1="'+xx(v)+'" x2="'+xx(v)+'" y1="'+gb+'" y2="'+(gb+4)+'"/>';
+    markup+='<path class="axis" fill="none" d="M'+gl+','+gt+' V'+gb+' H'+gr+'"/><text class="label" x="'+((gl+gr)/2)+'" y="302" text-anchor="middle">Number of neighbors (k)</text><text class="label" transform="translate(13,'+((gt+gb)/2)+') rotate(-90)" text-anchor="middle">Brier score</text>';
+    markup+='<path d="'+seriesPath(training)+'" fill="none" stroke="#17689a" stroke-width="2.4" stroke-linejoin="round"/><path d="'+seriesPath(testing)+'" fill="none" stroke="#b44747" stroke-width="2.4" stroke-linejoin="round"/>';
+    markup+='<line data-marker="line" stroke="#53636b" stroke-width="1.2" stroke-dasharray="4 4" y1="'+gt+'" y2="'+gb+'"/><circle data-marker="train" r="5" fill="#17689a" stroke="white" stroke-width="1.6"/><circle data-marker="test" r="5" fill="#b44747" stroke="white" stroke-width="1.6"/>';
+    svg.innerHTML=markup;
+    const marker=key=>svg.querySelector('[data-marker="'+key+'"]');
+    function update(value){
+      k=Math.max(1,Math.min(n,Math.round(Number(value)||1)));
+      el("slider").value=k;el("number").value=k;
+      el("train-score").textContent=fmt(training[k-1]);el("test-score").textContent=fmt(testing[k-1]);
+      const x=xx(k),line=marker("line");line.setAttribute("x1",x);line.setAttribute("x2",x);
+      for(const [key,arr] of [["train",training],["test",testing]]){const node=marker(key);node.setAttribute("cx",x);node.setAttribute("cy",yy(arr[k-1]));}
+      svg.setAttribute("aria-label","Brier by k: at "+k+" neighbors, training Brier "+training[k-1].toFixed(3)+", test Brier "+testing[k-1].toFixed(3));
+      for(const [role,target] of [["one",1],["twentyfive",25],["all",n]])el(role).setAttribute("aria-pressed",k===target?"true":"false");
+      el("status").textContent=k===n?"The empty model: p̂ = "+empty.toFixed(2):"Each prediction averages "+k+(k===1?" neighbor":" neighbors");
+      drawMap();
+    }
+    el("slider").addEventListener("input",e=>update(e.target.value));
+    el("number").addEventListener("change",e=>update(e.target.value));
+    el("number").addEventListener("keydown",e=>{if(e.key==="Enter")update(e.target.value);});
+    for(const [role,target] of [["one",1],["twentyfive",25],["all",n]])el(role).addEventListener("click",()=>update(target));
+    update(k);
+  })();
+  </script>
+</div>
+</body>
+</html>
