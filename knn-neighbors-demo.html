@@ -21,11 +21,10 @@
 
   In the one-predictor demo, click or drag inside the plot to position the new
   student. In the two-predictor demo, drag either labeled diamond (A or B) or
-  edit each student’s values in the prediction boxes. The distance selector
-  also changes the displayed axes; standardized axes use identical physical
-  scales (one SD has the same length on both axes), so neighborhoods are
-  circles. The original-unit view keeps the raw axes and shows ellipses because
-  the axes have different physical scales. Move the shared slider to change k. All observations are drawn from the
+  edit each student’s values in the prediction boxes. Distances are measured
+  in standardized predictor units. Both axes use identical physical scales
+  (one SD has the same length on both axes), so neighborhoods are circles.
+  Move the shared slider to change k. All observations are drawn from the
   canonical 400-row college_success dataset in the notebooks repository.
   The new student is not included in the reference dataset. Exactly k rows
   are selected; ties at the boundary are resolved in original data row order.
@@ -136,8 +135,6 @@
 .ck-knn[data-mode="two"] input[data-role=k-number] { width:57px; padding:5px 6px; }
 .ck-knn[data-mode="two"] .btns { gap:5px; margin-left:auto; }
 .ck-knn[data-mode="two"] button { padding:5px 9px; }
-.ck-knn .two-distance-control { display:flex; align-items:center; gap:7px; font-size:13px; font-weight:600; white-space:nowrap; }
-.ck-knn .two-distance-control select { font:inherit; font-weight:400; color:var(--ink); border:1px solid #b7c8cc; border-radius:6px; padding:5px 6px; background:white; }
 .ck-knn .two-layout {
   /* Match cards to the SVG plotting frame, not its axis labels or legend.
      The frame spans y=22 through y=454 in a 610-unit-wide SVG. */
@@ -204,12 +201,6 @@
       <input type="range" min="1" max="400" step="1" value="10" data-role="k" aria-label="Number of nearest neighbors">
       <input type="number" min="1" max="400" step="1" value="10" data-role="k-number" aria-label="Number of nearest neighbors">
     </label>
-    <label class="two-distance-control" data-role="two-distance-control" hidden>Distance and axes
-      <select data-role="two-distance" aria-label="Measure distance and display axes in">
-        <option value="scaled">Standardized predictors</option>
-        <option value="raw">Original units</option>
-      </select>
-    </label>
     <div class="btns"><button type="button" data-role="one">1 neighbor</button><button type="button" data-role="all">All 400</button><button type="button" data-role="reset">Reset</button></div>
   </div>
   <div data-role="one-view">
@@ -217,9 +208,6 @@
     <span class="target-label"><i class="diamond"></i> New student</span>
     <label>Study hours <input type="number" min="0" max="25" step="0.1" data-role="hours" value="11"></label>
     <label data-role="gpa-control" hidden>Prior GPA <input type="number" min="1.5" max="4.1" step="0.01" data-role="gpa" value="3.5"></label>
-    <label class="distance" data-role="distance-control" hidden>Measure distance using
-      <select data-role="distance"><option value="scaled">Standardized predictors</option><option value="raw">Original units</option></select>
-    </label>
   </div>
   <div class="layout">
     <div>
@@ -298,20 +286,20 @@
   const mean = a => a.reduce((s,v)=>s+v,0)/a.length;
   const sd = a => { const m=mean(a); return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/(a.length-1)); };
   const sx=sd(DATA.map(d=>d[0])), sy=sd(DATA.map(d=>d[1]));
-  // Two-predictor comparison. Distances and the plotted coordinate system
-  // change together. Keep the students' editable values in original units.
+  // Two-predictor comparison in standardized predictor space.
+  // Keep the students' editable values in original units.
   function initTwo() {
     const nx=mean(DATA.map(d=>d[0])), ny=mean(DATA.map(d=>d[1]));
     const names=["a","b"];
     const colors={a:"#926514",b:"#6c54a0"};
     const fills={a:"#f7e5b5",b:"#e5dbf5"};
     const original={a:{hours:7,gpa:3.5},b:{hours:7,gpa:2.2}};
-    const state={k:25,scaled:true,a:{...original.a},b:{...original.b}};
-    const svg=byRole("two-plot"), distance=byRole("two-distance"), slider=byRole("k"), number=byRole("k-number");
+    const state={k:25,a:{...original.a},b:{...original.b}};
+    const svg=byRole("two-plot"), slider=byRole("k"), number=byRole("k-number");
     const ink="#30363B", border="#9badb2", grid="#e4ebed", pass="#00CADB", fail="#FF8093";
     const ns="http://www.w3.org/2000/svg";
     // 6.5 standardized units horizontally, 6 vertically; exactly 72 px
-    // per standardized unit on BOTH axes. Raw mode uses the same plot frame.
+    // per standardized unit on BOTH axes.
     const W=610,H=519,L=76,T=22,unit=72,R=L+6.5*unit,B=T+6*unit,pw=R-L,ph=B-T;
     const clamp=(a,x,b)=>Math.min(b,Math.max(a,x));
     const round=(x,d)=>Math.round(x*10**d)/10**d;
@@ -322,17 +310,16 @@
       if(content!==undefined)node.textContent=content;
       return node;
     };
-    const scaleX=()=>state.scaled?[-2.5,4]:[0,25];
-    const scaleY=()=>state.scaled?[-3,3]:[1.5,4.1];
-    const tx=h=>state.scaled?(h-nx)/sx:h;
-    const ty=g=>state.scaled?(g-ny)/sy:g;
+    const scaleX=()=>[-2.5,4];
+    const scaleY=()=>[-3,3];
+    const tx=h=>(h-nx)/sx;
+    const ty=g=>(g-ny)/sy;
     const Xval=v=>{const [lo,hi]=scaleX();return L+(v-lo)/(hi-lo)*pw;};
     const Yval=v=>{const [lo,hi]=scaleY();return B-(v-lo)/(hi-lo)*ph;};
     const X=h=>Xval(tx(h)),Y=g=>Yval(ty(g));
-    const rawX=x=>{const [lo,hi]=scaleX();const v=lo+(x-L)/pw*(hi-lo);return state.scaled?v*sx+nx:v;};
-    const rawY=y=>{const [lo,hi]=scaleY();const v=lo+(B-y)/ph*(hi-lo);return state.scaled?v*sy+ny:v;};
+    const rawX=x=>{const [lo,hi]=scaleX();const v=lo+(x-L)/pw*(hi-lo);return v*sx+nx;};
+    const rawY=y=>{const [lo,hi]=scaleY();const v=lo+(B-y)/ph*(hi-lo);return v*sy+ny;};
     root.dataset.mode="two";
-    byRole("two-distance-control").hidden=false;
     byRole("one-view").hidden=true;
     byRole("two-view").hidden=false;
     byRole("title").textContent="study_hours and prior_gpa";
@@ -345,7 +332,7 @@
     function neighborhood(id) {
       const student=state[id];
       const sorted=DATA.map(([h,g,p],i)=>{
-        const dx=(h-student.hours)/(state.scaled?sx:1),dy=(g-student.gpa)/(state.scaled?sy:1);
+        const dx=(h-student.hours)/sx,dy=(g-student.gpa)/sy;
         const d=dx*dx+dy*dy;
         return {i,p,d,key:round(d,12)};
       }).sort((u,v)=>u.key-v.key||u.i-v.i);
@@ -371,13 +358,13 @@
     function draw() {
       const groups={a:neighborhood("a"),b:neighborhood("b")};
       const shared=[...groups.a.chosen].filter(i=>groups.b.chosen.has(i)).length;
-      slider.value=number.value=String(state.k);distance.value=state.scaled?"scaled":"raw";
+      slider.value=number.value=String(state.k);
       names.forEach(id=>updateCard(id,groups[id]));
       byRole("shared-count").textContent=shared===1?"1 student in both groups":shared+" students in both groups";
       byRole("two-foot").textContent=state.k===n?"All 400 students are neighbors for both new students, so both predictions are the empty model.":
         (groups.a.ties||groups.b.ties?"At equal distances, earlier rows in the reference data are selected first. ":"")+
-        (state.scaled?"Both axes are in standard deviation units. A distance of 1 SD has the same length on each axis.":"Original units are shown. The axes have different scales, so equal raw-unit distances appear stretched.");
-      svg.setAttribute("aria-label","Two-predictor scatterplot in "+(state.scaled?"standardized":"original")+" units. Student A: "+groups.a.passed+" of "+state.k+" passed. Student B: "+groups.b.passed+" of "+state.k+" passed. "+shared+" shared neighbors.");
+        "Both axes are in standard deviation units. A distance of 1 SD has the same length on each axis.";
+      svg.setAttribute("aria-label","Two-predictor scatterplot in standardized units. Student A: "+groups.a.passed+" of "+state.k+" passed. Student B: "+groups.b.passed+" of "+state.k+" passed. "+shared+" shared neighbors.");
       svg.replaceChildren(defs);
       const add=(tag,a,t)=>{const o=mk(tag,a,t);svg.append(o);return o;};
       plotFrame=add("rect",{x:L,y:T,width:pw,height:ph,fill:"#fbfdfd"});
@@ -386,20 +373,18 @@
 
       function boundary(id,outline) {
         const u=groups[id],cx=X(state[id].hours),cy=Y(state[id].gpa);
-        const rx=Math.max(.7,state.scaled?u.radius*unit:u.radius*pw/25);
-        const ry=Math.max(.7,state.scaled?u.radius*unit:u.radius*ph/2.6);
+        const r=Math.max(.7,u.radius*unit);
         const style=outline?{fill:"none",stroke:colors[id],"stroke-width":2.5,"stroke-dasharray":id==="b"?"7 4":"none"}:
           {fill:fills[id],"fill-opacity":.48,stroke:"none"};
-        return plotAdd(state.scaled?"circle":"ellipse",state.scaled?
-          {cx,cy,r:rx,"data-boundary":id,...style}:{cx,cy,rx,ry,"data-boundary":id,...style});
+        return plotAdd("circle",{cx,cy,r,"data-boundary":id,...style});
       }
 
       if(state.k===n)plotAdd("rect",{x:L,y:T,width:pw,height:ph,fill:"#e1f2e7",opacity:.72});
       else names.forEach(id=>boundary(id,false));
-      const xticks=state.scaled?[-2,-1,0,1,2,3,4]:[0,5,10,15,20,25];
-      const yticks=state.scaled?[-3,-2,-1,0,1,2,3]:[1.5,2,2.5,3,3.5,4];
-      for(const v of xticks)plotAdd("line",{x1:Xval(v),x2:Xval(v),y1:T,y2:B,stroke:state.scaled&&v===0?"#b8c8cd":grid,"stroke-width":state.scaled&&v===0?1.6:1});
-      for(const v of yticks)plotAdd("line",{x1:L,x2:R,y1:Yval(v),y2:Yval(v),stroke:state.scaled&&v===0?"#b8c8cd":grid,"stroke-width":state.scaled&&v===0?1.6:1});
+      const xticks=[-2,-1,0,1,2,3,4];
+      const yticks=[-3,-2,-1,0,1,2,3];
+      for(const v of xticks)plotAdd("line",{x1:Xval(v),x2:Xval(v),y1:T,y2:B,stroke:v===0?"#b8c8cd":grid,"stroke-width":v===0?1.6:1});
+      for(const v of yticks)plotAdd("line",{x1:L,x2:R,y1:Yval(v),y2:Yval(v),stroke:v===0?"#b8c8cd":grid,"stroke-width":v===0?1.6:1});
 
       function membership(i){return (groups.a.chosen.has(i)?"a":"")+(groups.b.chosen.has(i)?"b":"");}
       function point(d,i,member) {
@@ -441,10 +426,10 @@
       }
       for(const v of yticks){
         add("line",{x1:L-5,x2:L,y1:Yval(v),y2:Yval(v),stroke:border});
-        add("text",{x:L-10,y:Yval(v)+5,"text-anchor":"end","font-size":14},state.scaled?v:v.toFixed(1));
+        add("text",{x:L-10,y:Yval(v)+5,"text-anchor":"end","font-size":14},v);
       }
-      add("text",{x:(L+R)/2,y:B+46,"text-anchor":"middle","font-size":15,"font-weight":600},state.scaled?"Study hours (standard deviations)":"Study hours");
-      add("text",{x:20,y:(T+B)/2,transform:"rotate(-90 20 "+(T+B)/2+")","text-anchor":"middle","font-size":15,"font-weight":600},state.scaled?"Prior GPA (standard deviations)":"Prior GPA");
+      add("text",{x:(L+R)/2,y:B+46,"text-anchor":"middle","font-size":15,"font-weight":600},"Study hours (standard deviations)");
+      add("text",{x:20,y:(T+B)/2,transform:"rotate(-90 20 "+(T+B)/2+")","text-anchor":"middle","font-size":15,"font-weight":600},"Prior GPA (standard deviations)");
     }
 
     function updateK(value){const num=Number(value);if(value===""||!Number.isFinite(num))return;state.k=clamp(1,Math.round(num),n);draw();}
@@ -455,10 +440,9 @@
       byRole(id+"-hours").addEventListener("change",e=>{const v=Number(e.target.value);if(e.target.value!==""&&Number.isFinite(v))state[id].hours=round(clamp(0,v,25),1);draw();});
       byRole(id+"-gpa").addEventListener("change",e=>{const v=Number(e.target.value);if(e.target.value!==""&&Number.isFinite(v))state[id].gpa=round(clamp(1.5,v,4.1),2);draw();});
     });
-    distance.addEventListener("change",e=>{state.scaled=e.target.value==="scaled";draw();});
     byRole("one").addEventListener("click",()=>updateK(1));
     byRole("all").addEventListener("click",()=>updateK(n));
-    byRole("reset").addEventListener("click",()=>{Object.assign(state,{k:25,scaled:true,a:{...original.a},b:{...original.b}});draw();});
+    byRole("reset").addEventListener("click",()=>{Object.assign(state,{k:25,a:{...original.a},b:{...original.b}});draw();});
     function coords(e){const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}
     let dragging=null,offsetX=0,offsetY=0;
     svg.addEventListener("pointerdown",e=>{
@@ -501,7 +485,7 @@
   if (isTwo) { initTwo(); return; }
   const defaultState = isTwo ? {hours:7,gpa:3.5,k:25,scaled:true} : {hours:11,gpa:3.5,k:10,scaled:true};
   const state = {...defaultState};
-  const el = {k:byRole("k"), kn:byRole("k-number"), hours:byRole("hours"),gpa:byRole("gpa"), distance:byRole("distance"), plot:byRole("plot")};
+  const el = {k:byRole("k"), kn:byRole("k-number"), hours:byRole("hours"),gpa:byRole("gpa"), plot:byRole("plot")};
   const ink="#30363B", line="#d8e1e4", grid="#e4ebed", pass="#00CADB", fail="#FF8093", gold="#926514";
   const W=720,H=355,L=65,R=702,T=22,B=302, pw=R-L,ph=B-T;
   const X=h=>L+h/25*pw;
@@ -513,12 +497,11 @@
   const probText=p=>p.toFixed(2).replace(/^0\./,".");
   byRole("title").textContent=isTwo?"study_hours and prior_gpa":"study_hours";
   byRole("gpa-control").hidden=!isTwo;
-  byRole("distance-control").hidden=!isTwo;
   el.plot.setAttribute("aria-label",isTwo?"Study hours by prior GPA scatterplot, with selected nearest neighbors highlighted":"Study hours by binary passing outcome, with selected nearest neighbors highlighted");
   const ns="http://www.w3.org/2000/svg";
   const mk=(tag, attrs={}, content) => {const node=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));if(content!==undefined)node.textContent=content;return node;};
   const svg=el.plot;
-  // Distances use the same SDs and rounded squared-distance tie rule as the R helper.
+  // One-dimensional distances; use original row order for exact ties.
   function neighborhood() {
     const a=DATA.map(([h,g,p],i)=> {
       const dx=(h-state.hours)/(state.scaled?sx:1);
@@ -541,7 +524,6 @@
     const f=state.k-passes;
     el.k.value=String(state.k); el.kn.value=String(state.k);
     el.hours.value=state.hours.toFixed(1); el.gpa.value=state.gpa.toFixed(2);
-    el.distance.value=state.scaled?"scaled":"raw";
     byRole("prob").textContent=probText(p); byRole("equation").textContent=passes+" / "+state.k;
     byRole("passed-count").textContent=String(passes); byRole("failed-count").textContent=String(f);
     byRole("passed-bar").style.width=(p*100)+"%"; byRole("failed-bar").style.width=((1-p)*100)+"%";
@@ -606,7 +588,6 @@
   el.kn.addEventListener("keydown",e=>{if(e.key==="Enter")updateK(e.target.value);});
   el.hours.addEventListener("change",e=>{let v=Number(e.target.value);if(e.target.value!==""&&Number.isFinite(v))state.hours=round(clamp(0,v,25),1);draw();});
   el.gpa.addEventListener("change",e=>{let v=Number(e.target.value);if(e.target.value!==""&&Number.isFinite(v))state.gpa=round(clamp(1.5,v,4.1),2);draw();});
-  el.distance.addEventListener("change",e=>{state.scaled=e.target.value==="scaled";draw();});
   byRole("one").addEventListener("click",()=>updateK(1));
   byRole("all").addEventListener("click",()=>updateK(n));
   byRole("reset").addEventListener("click",()=>{Object.assign(state,defaultState);draw();});
